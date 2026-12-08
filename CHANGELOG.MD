@@ -2,7 +2,7 @@
 
 ## V2.3.0
 
-- Fixed min/max temperature on devices without user mode (v1 devices)
+- Fixed user mode detection (`user_mode_supported` was never called)
 - Fixed the device model of unknown devices being a tuple, which breaks on newer Home Assistant versions (#39, thanks @gjohansson-ST)
 - Updated rointe-sdk to 1.6.1
 - Minimum Home Assistant version is now 2025.1.0

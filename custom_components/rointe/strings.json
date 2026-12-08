@@ -20,7 +20,8 @@
       "unable_get_installations": "An error occurred while retrieving installations"
     },
     "abort": {
-      "already_configured": "[%key:common::config_flow::abort::already_configured_device%]"
+      "already_configured": "[%key:common::config_flow::abort::already_configured_device%]",
+      "no_installations": "No Rointe installations found for this account."
     }
   }
 }

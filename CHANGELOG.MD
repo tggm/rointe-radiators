@@ -1,5 +1,10 @@
 # Changelog
 
+## V2.4.0
+
+- Removed the firmware update entity. Rointe no longer allows reading the firmware list, so the entity could not work and logged an error every 15 seconds (#40). Existing update entities are removed automatically. The installed firmware version is still shown in the device info
+- Added support for `climate.turn_on` and `climate.turn_off` (#31)
+
 ## V2.3.0
 
 - Fixed user mode detection (`user_mode_supported` was never called)

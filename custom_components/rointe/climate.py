@@ -14,14 +14,13 @@ from homeassistant.components.climate import (
     HVACAction,
     HVACMode,
 )
-from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import UnitOfTemperature
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
-from .const import DOMAIN, LOGGER, RointeCommand, RointeOperationMode, RointePreset
-from .coordinator import RointeDataUpdateCoordinator
+from .const import LOGGER, RointeCommand, RointeOperationMode, RointePreset
+from .coordinator import RointeConfigEntry, RointeDataUpdateCoordinator
 from .entity import RointeRadiatorEntity
 
 AVAILABLE_HVAC_MODES: list[HVACMode] = [HVACMode.OFF, HVACMode.HEAT, HVACMode.AUTO]
@@ -43,10 +42,12 @@ RADIATOR_TEMP_MAX = 40.0
 
 
 async def async_setup_entry(
-    hass: HomeAssistant, entry: ConfigEntry, async_add_entities: AddEntitiesCallback
+    hass: HomeAssistant,
+    entry: RointeConfigEntry,
+    async_add_entities: AddEntitiesCallback,
 ) -> None:
     """Set up the radiator climate entity from the config entry."""
-    coordinator: RointeDataUpdateCoordinator = hass.data[DOMAIN][entry.entry_id]
+    coordinator = entry.runtime_data
 
     # Register the Entity classes and platform on the coordinator.
     coordinator.add_entities_for_seen_keys(
@@ -57,7 +58,6 @@ async def async_setup_entry(
 class RointeHaClimate(RointeRadiatorEntity, ClimateEntity):
     """Climate entity."""
 
-    _attr_icon = "mdi:radiator"
     _attr_temperature_unit = UnitOfTemperature.CELSIUS
     _attr_supported_features = (
         ClimateEntityFeature.TARGET_TEMPERATURE
@@ -71,6 +71,7 @@ class RointeHaClimate(RointeRadiatorEntity, ClimateEntity):
 
     _attr_has_entity_name = True
     _attr_name = None
+    _attr_translation_key = "radiator"
 
     def __init__(
         self,

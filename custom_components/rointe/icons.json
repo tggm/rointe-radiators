@@ -1,0 +1,9 @@
+{
+  "entity": {
+    "climate": {
+      "radiator": {
+        "default": "mdi:radiator"
+      }
+    }
+  }
+}

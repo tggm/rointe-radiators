@@ -10,6 +10,7 @@ from typing import Any
 from rointesdk.device import RointeDevice
 
 from homeassistant.components.sensor import SensorEntityDescription
+from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import device_registry as dr
@@ -22,13 +23,14 @@ from .device_manager import RointeDeviceManager
 
 ROINTE_API_REFRESH_INTERVAL = timedelta(seconds=15)
 
+type RointeConfigEntry = ConfigEntry[RointeDataUpdateCoordinator]
+
 
 @dataclass
 class RointeSensorEntityDescriptionMixin:
     """Define a description mixin for Rointe sensor entities."""
 
     last_reset_fn: Callable[[RointeDevice], datetime | None]
-    name_fn: Callable[[RointeDevice], str]
     value_fn: Callable[[RointeDevice], StateType]
 
 

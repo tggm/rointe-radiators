@@ -14,7 +14,6 @@ from homeassistant.core import HomeAssistant
 
 from .const import (
     LOGGER,
-    PRESET_ROINTE_ICE,
     RADIATOR_DEFAULT_TEMPERATURE,
     ROINTE_SUPPORTED_DEVICES,
     RointeCommand,
@@ -340,7 +339,7 @@ class RointeDeviceManager:
             device.temp = device.eco_temp
             device.mode = RointeOperationMode.MANUAL.value
             device.preset = RointePreset.ECO
-        elif preset == PRESET_ROINTE_ICE:
+        elif preset == RointePreset.ICE:
             device.power = True
             device.temp = device.ice_temp
             device.mode = RointeOperationMode.MANUAL.value

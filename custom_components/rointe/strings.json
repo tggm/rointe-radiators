@@ -23,5 +23,18 @@
       "already_configured": "[%key:common::config_flow::abort::already_configured_device%]",
       "no_installations": "No Rointe installations found for this account."
     }
+  },
+  "entity": {
+    "sensor": {
+      "current_temperature": {
+        "name": "Current temperature"
+      },
+      "energy_consumption": {
+        "name": "Energy consumption"
+      },
+      "effective_power": {
+        "name": "Effective power"
+      }
+    }
   }
 }

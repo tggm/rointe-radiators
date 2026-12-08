@@ -31,7 +31,7 @@ Please follow these steps:
 
 ## Project status
 
-This project is under minimum support. Contributions are welcome. I also appreciate feedback and bug reports from users of other devices other than the Series-D radiators.
+After a long hiatus and with the arrival of winter 🥶, as of December 2026, I'm reactiving the project and will update the code and fix some bugs that have been reported by people that have used the integration
 
 ## Upcoming features
 

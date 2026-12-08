@@ -1,7 +1,8 @@
 {
     "config": {
         "abort": {
-            "already_configured": "Device is already configured"
+            "already_configured": "Device is already configured",
+            "no_installations": "No Rointe installations found for this account."
         },
         "error": {
             "invalid_auth": "Invalid authentication",
@@ -9,11 +10,17 @@
         },
         "step": {
             "user": {
+                "title": "Fill in your Rointe Connect information",
                 "data": {
                     "rointe_password": "Password",
                     "rointe_username": "Email"
-                },
-                "title": "Fill in your Rointe Connect information"
+                }
+            },
+            "installation": {
+                "title": "Select the installation",
+                "data": {
+                    "rointe_installation": "Installation"
+                }
             }
         }
     }

@@ -1,5 +1,20 @@
 # Changelog
 
+## V2.3.0
+
+- Fixed user mode detection (`user_mode_supported` was never called)
+- Fixed the device model of unknown devices being a tuple, which breaks on newer Home Assistant versions (#39, thanks @gjohansson-ST)
+- Updated rointe-sdk to 1.6.1
+- Minimum Home Assistant version is now 2025.1.0
+- Removed unused code
+
+## V2.2.2
+
+- Refactor the configuration flow
+- Additional debug messages
+- Updated the code to the HA 2025.3.0.dev0
+- Minor cleanups
+
 ## V2.2.1
 
 - Updated the repository name to rointe-radiators

@@ -1,8 +1,16 @@
 # Changelog
 
+## V2.3.0
+
+- Fixed min/max temperature on devices without user mode (v1 devices)
+- Fixed the device model of unknown devices being a tuple, which breaks on newer Home Assistant versions (#39, thanks @gjohansson-ST)
+- Updated rointe-sdk to 1.6.1
+- Minimum Home Assistant version is now 2025.1.0
+- Removed unused code
+
 ## V2.2.2
 
-- Refactor the configurtion flow
+- Refactor the configuration flow
 - Additional debug messages
 - Updated the code to the HA 2025.3.0.dev0
 - Minor cleanups

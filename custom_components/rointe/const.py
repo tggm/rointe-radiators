@@ -8,8 +8,7 @@ from homeassistant.const import Platform
 LOGGER = logging.getLogger(__package__)
 
 DOMAIN = "rointe"
-DEVICE_DOMAIN = "climate"
-PLATFORMS: list[Platform] = [Platform.CLIMATE, Platform.SENSOR, Platform.UPDATE]
+PLATFORMS: list[Platform] = [Platform.CLIMATE, Platform.SENSOR]
 CONF_USERNAME = "rointe_username"
 CONF_PASSWORD = "rointe_password"
 CONF_INSTALLATION = "rointe_installation"
@@ -26,8 +25,6 @@ ROINTE_SUPPORTED_DEVICES = [
 ]
 
 RADIATOR_DEFAULT_TEMPERATURE = 20
-
-PRESET_ROINTE_ICE = "ice"
 
 
 class RointePreset(StrEnum):

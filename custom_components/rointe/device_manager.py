@@ -4,63 +4,22 @@ from __future__ import annotations
 
 import asyncio
 from datetime import datetime
-from typing import Any
 
 from rointesdk.device import RointeDevice, ScheduleMode
 from rointesdk.dto import EnergyConsumptionData
-from rointesdk.model import RointeProduct
 from rointesdk.rointe_api import ApiResponse, RointeAPI
-from rointesdk.utils import get_product_by_type_version
 
 from homeassistant.components.climate import PRESET_COMFORT, PRESET_ECO, HVACMode
 from homeassistant.core import HomeAssistant
 
 from .const import (
     LOGGER,
-    PRESET_ROINTE_ICE,
     RADIATOR_DEFAULT_TEMPERATURE,
     ROINTE_SUPPORTED_DEVICES,
     RointeCommand,
     RointeOperationMode,
     RointePreset,
 )
-
-
-def determine_latest_firmware(
-    device_data: dict[str, Any], fw_map: dict[RointeProduct, dict[str, str]]
-) -> str | None:
-    """Determine the latest FW available for a device."""
-
-    if not device_data or "data" not in device_data:
-        return None
-
-    product_type = device_data["data"].get("type", None)
-    version = device_data["data"].get("product_version", None)
-    current_firmware = device_data["firmware"].get("firmware_version_device", None)
-
-    if not any((product_type, version, current_firmware)):
-        LOGGER.warning(
-            "Unable to determine latest FW for [%s][%s] at v[%s]",
-            product_type,
-            version,
-            current_firmware,
-        )
-        return None
-
-    if (product := get_product_by_type_version(product_type, version)) is None:
-        LOGGER.warning(
-            "Product not found: [%s][%s] at v[%s]",
-            product_type,
-            version,
-            current_firmware,
-        )
-        return None
-
-    if product in fw_map and current_firmware in fw_map[product]:
-        return fw_map[product][current_firmware]
-
-    # If no update path available return the current firmware string.
-    return current_firmware
 
 
 class RointeDeviceManager:
@@ -122,13 +81,6 @@ class RointeDeviceManager:
         device_data_futures: dict[str, tuple[asyncio.Future, asyncio.Future]] = {}
         pending_futures: list[asyncio.Future] = []
 
-        # Firmware data.
-        firmware_map_future: asyncio.Future = self.hass.async_add_executor_job(
-            self.rointe_api.get_latest_firmware
-        )
-
-        pending_futures.append(firmware_map_future)
-
         # Dispatch API calls for all devices, in all zones. Each device requires a call
         # to retrieve its base data and another one for energy data.
         for device_id in user_device_ids:
@@ -146,20 +98,6 @@ class RointeDeviceManager:
         # Gather all futures.
         await asyncio.gather(*pending_futures)
 
-        # Firmware data result.
-        firmware_map_response: ApiResponse = firmware_map_future.result()
-
-        if firmware_map_response.success and firmware_map_response.data:
-            firmware_map: dict[RointeProduct, dict[str, str]] | None = (
-                firmware_map_response.data
-            )
-        else:
-            LOGGER.error(
-                "Unable to fetch firmware map: %s",
-                firmware_map_response.error_message,
-            )
-            firmware_map = None
-
         # Process all completed device data futures.
         for device_id, device_futures in device_data_futures.items():
             base_data_response: ApiResponse = device_futures[0].result()
@@ -173,7 +111,7 @@ class RointeDeviceManager:
                 )
 
             new_device = await self._process_api_data(
-                base_data_response, device_id, energy_data_response, firmware_map
+                base_data_response, device_id, energy_data_response
             )
 
             if new_device:
@@ -187,7 +125,6 @@ class RointeDeviceManager:
         base_data_response: ApiResponse,
         device_id: str,
         energy_data_response: ApiResponse,
-        firmware_map: dict[RointeProduct, dict[str, str]] | None,
     ) -> RointeDevice | None:
         """Process the data related to a single device."""
 
@@ -213,19 +150,13 @@ class RointeDeviceManager:
         else:
             energy_data = None
 
-        if firmware_map:
-            latest_fw = determine_latest_firmware(base_data_response.data, firmware_map)
-        else:
-            latest_fw = None
-
-        return self._add_or_update_device(base_data, energy_data, device_id, latest_fw)
+        return self._add_or_update_device(base_data, energy_data, device_id)
 
     def _add_or_update_device(
         self,
         device_data,
         energy_stats: EnergyConsumptionData,
         device_id: str,
-        latest_fw: str | None,
     ) -> RointeDevice:
         """Process a device from the API and add or update it.
 
@@ -246,7 +177,7 @@ class RointeDeviceManager:
                 LOGGER.debug("Restoring device %s", target_device.name)
                 target_device.hass_available = True
 
-            target_device.update_data(device_data, energy_stats, latest_fw)
+            target_device.update_data(device_data, energy_stats, None)
 
             LOGGER.debug(
                 "Updating existing device [%s]",
@@ -277,7 +208,7 @@ class RointeDeviceManager:
             device_info=device_data,
             device_id=device_id,
             energy_data=energy_stats,
-            latest_fw=latest_fw,
+            latest_fw=None,
         )
 
     async def send_command(
@@ -408,7 +339,7 @@ class RointeDeviceManager:
             device.temp = device.eco_temp
             device.mode = RointeOperationMode.MANUAL.value
             device.preset = RointePreset.ECO
-        elif preset == PRESET_ROINTE_ICE:
+        elif preset == RointePreset.ICE:
             device.power = True
             device.temp = device.ice_temp
             device.mode = RointeOperationMode.MANUAL.value

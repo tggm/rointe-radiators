@@ -23,5 +23,18 @@
                 }
             }
         }
+    },
+    "entity": {
+        "sensor": {
+            "current_temperature": {
+                "name": "Current temperature"
+            },
+            "energy_consumption": {
+                "name": "Energy consumption"
+            },
+            "effective_power": {
+                "name": "Effective power"
+            }
+        }
     }
 }

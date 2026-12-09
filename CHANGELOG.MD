@@ -1,5 +1,14 @@
 # Changelog
 
+## V2.4.0
+
+- Removed the firmware update entity. Rointe no longer allows reading the firmware list, so the entity could not work and logged an error every 15 seconds (#40). Existing update entities are removed automatically. The installed firmware version is still shown in the device info
+- Added support for `climate.turn_on` and `climate.turn_off` (#31)
+- Maximum target temperature is now 30 °C, matching the radiators (was 40 °C)
+- Energy consumption and effective power sensors are no longer diagnostic entities, so they show up with the main sensors
+- Sensor names are now translatable (entity IDs are unchanged)
+- Code cleanups: config entry `runtime_data`, `icons.json`, removed unused constants, removed a deprecated device registry call
+
 ## V2.3.0
 
 - Fixed user mode detection (`user_mode_supported` was never called)

@@ -11,15 +11,16 @@ from homeassistant.components.sensor import (
     SensorEntity,
     SensorStateClass,
 )
-from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import UnitOfEnergy, UnitOfPower, UnitOfTemperature
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers.entity import EntityCategory
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.typing import StateType
 
-from .const import DOMAIN
-from .coordinator import RointeDataUpdateCoordinator, RointeSensorEntityDescription
+from .coordinator import (
+    RointeConfigEntry,
+    RointeDataUpdateCoordinator,
+    RointeSensorEntityDescription,
+)
 from .entity import RointeRadiatorEntity
 
 
@@ -51,7 +52,7 @@ SENSOR_DESCRIPTIONS = [
     # Current room temperature sensor (probe value).
     RointeSensorEntityDescription(
         key="current_temperature",
-        name_fn=lambda radiator: f"{radiator.name} Current Temperature",
+        translation_key="current_temperature",
         device_class=SensorDeviceClass.TEMPERATURE,
         native_unit_of_measurement=UnitOfTemperature.CELSIUS,
         state_class=SensorStateClass.MEASUREMENT,
@@ -61,22 +62,20 @@ SENSOR_DESCRIPTIONS = [
     # Energy usage in Kw/h.
     RointeSensorEntityDescription(
         key="energy_consumption",
-        name_fn=lambda radiator: f"{radiator.name} Energy Consumption",
+        translation_key="energy_consumption",
         device_class=SensorDeviceClass.ENERGY,
         native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
         state_class=SensorStateClass.TOTAL,
-        entity_category=EntityCategory.DIAGNOSTIC,
         value_fn=_get_energy_consumption,
         last_reset_fn=_get_energy_last_reset,
     ),
     # Effective power usage in W.
     RointeSensorEntityDescription(
         key="power",
-        name_fn=lambda radiator: f"{radiator.name} Effective Power",
+        translation_key="effective_power",
         device_class=SensorDeviceClass.POWER,
         native_unit_of_measurement=UnitOfPower.WATT,
         state_class=SensorStateClass.MEASUREMENT,
-        entity_category=EntityCategory.DIAGNOSTIC,
         value_fn=_get_effective_power,
         last_reset_fn=lambda radiator: None,
     ),
@@ -85,11 +84,11 @@ SENSOR_DESCRIPTIONS = [
 
 async def async_setup_entry(
     hass: HomeAssistant,
-    entry: ConfigEntry,
+    entry: RointeConfigEntry,
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     """Set up the radiator sensors from the config entry."""
-    coordinator: RointeDataUpdateCoordinator = hass.data[DOMAIN][entry.entry_id]
+    coordinator = entry.runtime_data
 
     coordinator.add_sensor_entities_for_seen_keys(
         async_add_entities, SENSOR_DESCRIPTIONS, RointeGenericSensor
@@ -100,6 +99,7 @@ class RointeGenericSensor(RointeRadiatorEntity, SensorEntity):
     """Generic radiator sensor."""
 
     entity_description: RointeSensorEntityDescription
+    _attr_has_entity_name = True
 
     def __init__(
         self,
@@ -115,11 +115,6 @@ class RointeGenericSensor(RointeRadiatorEntity, SensorEntity):
         )
 
         self.entity_description = description
-
-    @property
-    def name(self) -> str:
-        """Return the entity's name."""
-        return self.entity_description.name_fn(self._radiator)
 
     @property
     def native_value(self) -> StateType:

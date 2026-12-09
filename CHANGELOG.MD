@@ -7,7 +7,7 @@
 - Maximum target temperature is now 30 °C, matching the radiators (was 40 °C)
 - Energy consumption and effective power sensors are no longer diagnostic entities, so they show up with the main sensors
 - Sensor names are now translatable (entity IDs are unchanged)
-- Code cleanups: config entry `runtime_data`, `icons.json`, removed unused constants
+- Code cleanups: config entry `runtime_data`, `icons.json`, removed unused constants, removed a deprecated device registry call
 
 ## V2.3.0
 

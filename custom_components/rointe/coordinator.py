@@ -13,7 +13,6 @@ from homeassistant.components.sensor import SensorEntityDescription
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant, callback
-from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.typing import StateType
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
@@ -73,9 +72,6 @@ class RointeDataUpdateCoordinator(DataUpdateCoordinator[dict[str, RointeDevice]]
                     if device_id not in self.unregistered_keys[platform]
                 }
             )
-
-        for device in new_devices.values():
-            device_update_info(self.hass, device)
 
         return new_devices
 
@@ -141,19 +137,3 @@ class RointeDataUpdateCoordinator(DataUpdateCoordinator[dict[str, RointeDevice]]
 
         if new_entities:
             async_add_entities(new_entities)
-
-
-@callback
-def device_update_info(hass: HomeAssistant, rointe_device: RointeDevice) -> None:
-    """Update device registry info."""
-
-    LOGGER.debug("Updating device registry info for %s", rointe_device.name)
-
-    dev_registry = dr.async_get(hass)
-
-    if device := dev_registry.async_get_device(
-        identifiers={(DOMAIN, rointe_device.id)},
-    ):
-        dev_registry.async_update_device(
-            device.id, sw_version=rointe_device.firmware_version
-        )

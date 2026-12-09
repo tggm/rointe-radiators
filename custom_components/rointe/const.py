@@ -43,6 +43,7 @@ class RointeCommand(StrEnum):
     SET_TEMP = "cmd_set_temp"
     SET_PRESET = "cmd_set_preset"
     SET_HVAC_MODE = "cmd_set_hvac_mode"
+    TURN_ON = "cmd_turn_on"
 
 
 class RointeOperationMode(StrEnum):

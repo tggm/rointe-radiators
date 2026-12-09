@@ -1,8 +1,10 @@
 # 🌞 rointe-radiators
 
-**Note**: This is the new home for the old rointe-hacs repository. Please use this one: [rointe-radiators](https://github.com/tggm/rointe-radiators)
-
 A minimal integration for Rointe radiators in Home Assistant. 🏡
+
+**Supported apps**
+
+This integration works with **Rointe Connect** accounts. **Rointe Nexa** accounts are not supported: if your radiators were migrated to the Nexa app, logging in fails with "Invalid email or password".
 
 **Supported Devices**
 
@@ -17,9 +19,13 @@ A minimal integration for Rointe radiators in Home Assistant. 🏡
 - Ability to control the temperature
 - Provides a sensor with the current temperature, as measured by the device.
 - Choose between presets (Eco, Comfort) or Manual Mode
-- Energy data (Current power and consumed energy)
+- Energy data (consumed energy and average power, per hour)
+
+**Note on energy data**: Rointe publishes energy statistics once per hour, after each hour ends. The energy consumption and average power sensors show the last completed hour, so they lag 1–2 hours behind. Average power is the average during that hour, not live power.
 
 ## Installation
+
+Requires **Home Assistant 2026.11** or newer.
 
 Please follow these steps:
 

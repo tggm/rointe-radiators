@@ -62,4 +62,4 @@ class RointeRadiatorEntity(RointeBaseEntity):
     @property
     def available(self) -> bool:
         """Return True if entity is available."""
-        return super().available and self._radiator and self._radiator.hass_available
+        return super().available and self._radiator.hass_available

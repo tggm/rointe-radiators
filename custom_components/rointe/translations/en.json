@@ -5,12 +5,13 @@
             "no_installations": "No Rointe installations found for this account."
         },
         "error": {
-            "invalid_auth": "Invalid authentication",
+            "invalid_auth": "Invalid email or password. Only Rointe Connect accounts are supported: Rointe Nexa accounts don't work with this integration.",
             "unable_get_installations": "An error occurred while retrieving installations"
         },
         "step": {
             "user": {
                 "title": "Fill in your Rointe Connect information",
+                "description": "Use the email and password of your Rointe Connect app. Rointe Nexa accounts are not supported.",
                 "data": {
                     "rointe_password": "Password",
                     "rointe_username": "Email"
@@ -33,7 +34,7 @@
                 "name": "Energy consumption"
             },
             "effective_power": {
-                "name": "Effective power"
+                "name": "Average power (last hour)"
             }
         }
     }

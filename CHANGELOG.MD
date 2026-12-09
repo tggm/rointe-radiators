@@ -1,5 +1,20 @@
 # Changelog
 
+## V2.5.0
+
+- **Requires Home Assistant 2026.11 or newer**
+- Turning a radiator on (or switching a manual radiator to heat) keeps its last target temperature instead of jumping to the comfort temperature; radiators in auto mode go back to auto (#43)
+- Turning a radiator off in manual mode no longer sets its target temperature to 20 °C (#43)
+- Added diagnostics (Settings → Devices & services → Rointe → ⋮ → Download diagnostics), with credentials and personal data redacted
+- Fixed the deprecation warnings logged by Home Assistant for the climate temperature properties
+- Target temperatures outside the allowed range are rejected by Home Assistant using the radiator's own limits (including user mode)
+- Fixed the radiator state shown right after switching to auto mode
+- Uses rointe-sdk 1.6.2: request timeouts, and API errors now show their HTTP status code in the logs
+- Energy consumption is shown with 3 decimals: hourly values are often a few Wh, which showed as 0.00 kWh (#33)
+- The "Effective power" sensor is now called "Average power (last hour)", since it is the average of the last completed hour, not live power. Entity IDs are unchanged (#33)
+- The login screen and the invalid authentication error now say that only Rointe Connect accounts are supported, not Rointe Nexa (#38)
+- README: minimum Home Assistant version and a note on how energy data is reported
+
 ## V2.4.0
 
 - Removed the firmware update entity. Rointe no longer allows reading the firmware list, so the entity could not work and logged an error every 15 seconds (#40). Existing update entities are removed automatically. The installed firmware version is still shown in the device info

@@ -44,6 +44,8 @@ class RointeDeviceManager:
         self.auth_token_expire_date: datetime | None = None
 
         self.rointe_devices: dict[str, RointeDevice] = {}
+        # Last raw API response per device, for diagnostics.
+        self.raw_device_data: dict[str, dict] = {}
 
     def _fail_all_devices(self):
         """Set all devices as unavailable."""
@@ -169,6 +171,8 @@ class RointeDeviceManager:
             LOGGER.error("Device ID %s has no valid data. Ignoring", device_id)
             return None
 
+        self.raw_device_data[device_id] = device_data
+
         # Existing device, update it.
         if device_id in self.rointe_devices:
             target_device = self.rointe_devices[device_id]
@@ -229,7 +233,15 @@ class RointeDeviceManager:
         if command == RointeCommand.SET_PRESET:
             return await self._set_device_preset(device, arg)
 
-        if command == RointeCommand.SET_HVAC_MODE:
+        if command == RointeCommand.TURN_ON:
+            if device.mode == RointeOperationMode.AUTO:
+                return await self._set_device_mode(device, HVACMode.AUTO)
+            arg = HVACMode.HEAT
+
+        if command in (RointeCommand.SET_HVAC_MODE, RointeCommand.TURN_ON):
+            if arg == HVACMode.HEAT and device.mode == RointeOperationMode.MANUAL:
+                # The radiator keeps its manual target while off.
+                return await self._set_device_mode(device, arg, device.temp)
             return await self._set_device_mode(device, arg)
 
         LOGGER.warning("Ignoring unsupported command: %s", command)
@@ -266,11 +278,13 @@ class RointeDeviceManager:
 
         return True
 
-    async def _set_device_mode(self, device: RointeDevice, hvac_mode: str) -> bool:
-        """Set the device hvac mode."""
+    async def _set_device_mode(
+        self, device: RointeDevice, hvac_mode: str, temp: float | None = None
+    ) -> bool:
+        """Set the device hvac mode, with an optional target for heat mode."""
 
         result = await self.hass.async_add_executor_job(
-            self.rointe_api.set_device_mode, device, hvac_mode
+            self.rointe_api.set_device_mode, device, hvac_mode, temp
         )
 
         if not result.success:
@@ -281,19 +295,16 @@ class RointeDeviceManager:
 
         # Update the device's internal status
         if hvac_mode == HVACMode.OFF:
-            if device.mode == RointeOperationMode.MANUAL:
-                device.temp = RADIATOR_DEFAULT_TEMPERATURE
-
             device.power = False
             device.preset = HVACMode.OFF
 
         elif hvac_mode == HVACMode.HEAT:
-            device.temp = device.comfort_temp
+            device.temp = device.comfort_temp if temp is None else temp
             device.power = True
             device.mode = RointeOperationMode.MANUAL.value
             device.preset = RointePreset.NONE
 
-        elif hvac_mode == RointeOperationMode.MANUAL:
+        elif hvac_mode == HVACMode.AUTO:
             current_mode: ScheduleMode = device.get_current_schedule_mode()
 
             # Set the appropriate temperature and preset according to the schedule.
@@ -310,7 +321,7 @@ class RointeDeviceManager:
                 device.temp = RADIATOR_DEFAULT_TEMPERATURE
 
             device.power = True
-            device.mode = RointeOperationMode.MANUAL.value
+            device.mode = RointeOperationMode.AUTO.value
 
         return True
 

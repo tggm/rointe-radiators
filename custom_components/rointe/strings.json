@@ -3,6 +3,7 @@
     "step": {
       "user": {
         "title": "Fill in your Rointe Connect information",
+        "description": "Use the email and password of your Rointe Connect app. Rointe Nexa accounts are not supported.",
         "data": {
           "rointe_username": "[%key:common::config_flow::data::email%]",
           "rointe_password": "[%key:common::config_flow::data::password%]"
@@ -16,7 +17,7 @@
       }
     },
     "error": {
-      "invalid_auth": "[%key:common::config_flow::error::invalid_auth%]",
+      "invalid_auth": "Invalid email or password. Only Rointe Connect accounts are supported: Rointe Nexa accounts don't work with this integration.",
       "unable_get_installations": "An error occurred while retrieving installations"
     },
     "abort": {
@@ -33,7 +34,7 @@
         "name": "Energy consumption"
       },
       "effective_power": {
-        "name": "Effective power"
+        "name": "Average power (last hour)"
       }
     }
   }

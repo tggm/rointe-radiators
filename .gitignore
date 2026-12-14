@@ -1,2 +1,4 @@
 sync-code.sh
 sync-back.sh
+__pycache__/
+*.pyc

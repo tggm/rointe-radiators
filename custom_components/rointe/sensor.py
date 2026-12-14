@@ -13,7 +13,7 @@ from homeassistant.components.sensor import (
 )
 from homeassistant.const import UnitOfEnergy, UnitOfPower, UnitOfTemperature
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers.entity_platform import AddEntitiesCallback
+from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.typing import StateType
 
 from .coordinator import (
@@ -65,6 +65,8 @@ SENSOR_DESCRIPTIONS = [
         translation_key="energy_consumption",
         device_class=SensorDeviceClass.ENERGY,
         native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
+        # Hourly values are often a few Wh, which rounds to 0.00 kWh.
+        suggested_display_precision=3,
         state_class=SensorStateClass.TOTAL,
         value_fn=_get_energy_consumption,
         last_reset_fn=_get_energy_last_reset,
@@ -85,7 +87,7 @@ SENSOR_DESCRIPTIONS = [
 async def async_setup_entry(
     hass: HomeAssistant,
     entry: RointeConfigEntry,
-    async_add_entities: AddEntitiesCallback,
+    async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     """Set up the radiator sensors from the config entry."""
     coordinator = entry.runtime_data

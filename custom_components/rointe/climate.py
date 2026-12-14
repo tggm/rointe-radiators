@@ -14,10 +14,10 @@ from homeassistant.components.climate import (
     HVACAction,
     HVACMode,
 )
-from homeassistant.const import UnitOfTemperature
+from homeassistant.const import ATTR_TEMPERATURE, UnitOfTemperature
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
-from homeassistant.helpers.entity_platform import AddEntitiesCallback
+from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .const import LOGGER, RointeCommand, RointeOperationMode, RointePreset
 from .coordinator import RointeConfigEntry, RointeDataUpdateCoordinator
@@ -44,7 +44,7 @@ RADIATOR_TEMP_MAX = 30.0
 async def async_setup_entry(
     hass: HomeAssistant,
     entry: RointeConfigEntry,
-    async_add_entities: AddEntitiesCallback,
+    async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     """Set up the radiator climate entity from the config entry."""
     coordinator = entry.runtime_data
@@ -58,7 +58,7 @@ async def async_setup_entry(
 class RointeHaClimate(RointeRadiatorEntity, ClimateEntity):
     """Climate entity."""
 
-    _attr_temperature_unit = UnitOfTemperature.CELSIUS
+    _attr_native_temperature_unit = UnitOfTemperature.CELSIUS
     _attr_supported_features = (
         ClimateEntityFeature.TARGET_TEMPERATURE
         | ClimateEntityFeature.PRESET_MODE
@@ -83,7 +83,7 @@ class RointeHaClimate(RointeRadiatorEntity, ClimateEntity):
         super().__init__(coordinator, radiator, unique_id=radiator.id)
 
     @property
-    def target_temperature(self) -> float | None:
+    def native_target_temperature(self) -> float | None:
         """Return the current temperature or None if the device is off."""
 
         if (
@@ -106,7 +106,7 @@ class RointeHaClimate(RointeRadiatorEntity, ClimateEntity):
         return self._radiator.temp
 
     @property
-    def current_temperature(self) -> float:
+    def native_current_temperature(self) -> float:
         """Get current temperature (Probe)."""
         return self._radiator.temp_probe
 
@@ -165,14 +165,9 @@ class RointeHaClimate(RointeRadiatorEntity, ClimateEntity):
     async def async_set_temperature(self, **kwargs: Any) -> None:
         """Set new target temperature."""
 
-        target_temperature = kwargs["temperature"]
+        target_temperature = kwargs[ATTR_TEMPERATURE]
 
         LOGGER.debug("Setting temperature to %s", target_temperature)
-
-        if not RADIATOR_TEMP_MIN <= target_temperature <= RADIATOR_TEMP_MAX:
-            raise HomeAssistantError(
-                f"Invalid set_temperature value (must be in range {RADIATOR_TEMP_MIN}, {RADIATOR_TEMP_MAX}): {target_temperature}"
-            )
 
         # Round to the nearest half value.
         rounded_temp = round(target_temperature * 2) / 2
@@ -200,6 +195,17 @@ class RointeHaClimate(RointeRadiatorEntity, ClimateEntity):
 
         await self._signal_thermostat_update()
 
+    async def async_turn_on(self) -> None:
+        """Turn on in the previous mode, keeping the manual target temperature."""
+        LOGGER.debug("Turning on")
+
+        if not await self.device_manager.send_command(
+            self._radiator, RointeCommand.TURN_ON, None
+        ):
+            raise HomeAssistantError(f"Failed to turn on {self._radiator.name}")
+
+        await self._signal_thermostat_update()
+
     async def async_set_preset_mode(self, preset_mode: str) -> None:
         """Set new target preset mode."""
         LOGGER.debug("Setting preset mode: %s", preset_mode)
@@ -213,7 +219,7 @@ class RointeHaClimate(RointeRadiatorEntity, ClimateEntity):
 
         await self._signal_thermostat_update()
 
-    async def _signal_thermostat_update(self):
+    async def _signal_thermostat_update(self) -> None:
         """Signal a radiator change."""
 
         # Update the data

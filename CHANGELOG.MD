@@ -1,5 +1,11 @@
 # Changelog
 
+## V2.6.0
+
+- Auto mode now picks the comfort or eco temperature from the schedule at Home Assistant's local time. Before, it used UTC, which was 1–2 hours off outside the UTC time zone (for example in Spain, or in Portugal in summer)
+- Hourly energy records are looked up in Home Assistant's time zone
+- Updated rointe-sdk to 1.7.0: clearer login errors, and unknown devices or incomplete responses from Rointe are reported instead of causing errors
+
 ## V2.5.0
 
 - **Requires Home Assistant 2026.11 or newer**

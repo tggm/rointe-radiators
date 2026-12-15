@@ -305,7 +305,9 @@ class RointeDeviceManager:
             device.preset = RointePreset.NONE
 
         elif hvac_mode == HVACMode.AUTO:
-            current_mode: ScheduleMode = device.get_current_schedule_mode()
+            current_mode: ScheduleMode = device.get_current_schedule_mode(
+                self.rointe_api.time_zone
+            )
 
             # Set the appropriate temperature and preset according to the schedule.
             if current_mode == ScheduleMode.COMFORT:

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from rointesdk.rointe_api import RointeAPI
 import voluptuous as vol
@@ -58,10 +58,15 @@ class RointeConfigFlow(ConfigFlow, domain=DOMAIN):
             LOGGER.error(
                 "Error during authentication: %s", login_error_code.error_message
             )
+            error = (
+                "account_not_found"
+                if "EMAIL_NOT_FOUND" in (login_error_code.error_message or "")
+                else "invalid_auth"
+            )
             return self.async_show_form(
                 step_id="user",
                 data_schema=STEP_USER_DATA_SCHEMA,
-                errors={"base": "invalid_auth"},
+                errors={"base": error},
             )
 
         LOGGER.debug("Logged in successfully. Retrieving installations")
@@ -120,8 +125,9 @@ class RointeConfigFlow(ConfigFlow, domain=DOMAIN):
                 ),
             )
 
-        assert self.step_user_data is not None
-        assert self.step_user_installations is not None
+        if TYPE_CHECKING:
+            assert self.step_user_data is not None
+            assert self.step_user_installations is not None
 
         # check if this installation has already been added.
         await self.async_set_unique_id(user_input[CONF_INSTALLATION])
@@ -139,6 +145,5 @@ class RointeConfigFlow(ConfigFlow, domain=DOMAIN):
 
         return self.async_create_entry(
             title=self.step_user_installations[user_input[CONF_INSTALLATION]],
-            description="Rointe",
             data=user_data,
         )

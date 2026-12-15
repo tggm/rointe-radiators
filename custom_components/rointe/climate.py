@@ -49,9 +49,8 @@ async def async_setup_entry(
     """Set up the radiator climate entity from the config entry."""
     coordinator = entry.runtime_data
 
-    # Register the Entity classes and platform on the coordinator.
-    coordinator.add_entities_for_seen_keys(
-        async_add_entities, [RointeHaClimate], "climate"
+    coordinator.async_add_device_listener(
+        entry, async_add_entities, lambda device: [RointeHaClimate(device, coordinator)]
     )
 
 

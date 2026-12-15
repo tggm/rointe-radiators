@@ -11,6 +11,7 @@ from rointesdk.rointe_api import ApiResponse, RointeAPI
 
 from homeassistant.components.climate import PRESET_COMFORT, PRESET_ECO, HVACMode
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers.update_coordinator import UpdateFailed
 
 from .const import (
     LOGGER,
@@ -47,17 +48,11 @@ class RointeDeviceManager:
         # Last raw API response per device, for diagnostics.
         self.raw_device_data: dict[str, dict] = {}
 
-    def _fail_all_devices(self):
-        """Set all devices as unavailable."""
+    async def update(self) -> dict[str, RointeDevice]:
+        """Update the devices of the user's installation.
 
-        if self.rointe_devices:
-            for device in self.rointe_devices.values():
-                device.hass_available = False
-
-    async def update(self) -> dict[str, list[RointeDevice]]:
-        """Retrieve the devices from the user's installation.
-
-        Returns a list of newly discovered devices.
+        Returns all known devices. Raises UpdateFailed if the device list can't be
+        retrieved.
         """
 
         LOGGER.debug("Device manager updating")
@@ -69,15 +64,12 @@ class RointeDeviceManager:
         )
 
         if not installation_devices_response.success:
-            LOGGER.error(
-                "Unable to get zone devices. Error: %s",
-                installation_devices_response.error_message,
+            raise UpdateFailed(
+                "Unable to get the installation's devices: "
+                f"{installation_devices_response.error_message}"
             )
-            self._fail_all_devices()
-            return {}
 
         user_device_ids: list[str] = installation_devices_response.data
-        discovered_devices: dict[str, list[RointeDevice]] = {}
 
         # device_id -> (base data future, energy data future)
         device_data_futures: dict[str, tuple[asyncio.Future, asyncio.Future]] = {}
@@ -105,22 +97,20 @@ class RointeDeviceManager:
             base_data_response: ApiResponse = device_futures[0].result()
             energy_data_response: ApiResponse = device_futures[1].result()
 
-            if not base_data_response.success:
-                LOGGER.warning(
-                    "Failed getting device status for %s. Error: %s",
-                    device_id,
-                    base_data_response.error_message,
+            try:
+                new_device = await self._process_api_data(
+                    base_data_response, device_id, energy_data_response
                 )
-
-            new_device = await self._process_api_data(
-                base_data_response, device_id, energy_data_response
-            )
+            except (KeyError, TypeError, ValueError) as err:
+                LOGGER.warning("Invalid data for device %s: %r", device_id, err)
+                if device_id in self.rointe_devices:
+                    self.rointe_devices[device_id].hass_available = False
+                continue
 
             if new_device:
                 self.rointe_devices[device_id] = new_device
-                discovered_devices[new_device.id] = new_device
 
-        return discovered_devices
+        return self.rointe_devices
 
     async def _process_api_data(
         self,
@@ -305,7 +295,9 @@ class RointeDeviceManager:
             device.preset = RointePreset.NONE
 
         elif hvac_mode == HVACMode.AUTO:
-            current_mode: ScheduleMode = device.get_current_schedule_mode()
+            current_mode: ScheduleMode = device.get_current_schedule_mode(
+                self.rointe_api.time_zone
+            )
 
             # Set the appropriate temperature and preset according to the schedule.
             if current_mode == ScheduleMode.COMFORT:

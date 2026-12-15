@@ -1,0 +1,31 @@
+name: Tests
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      - uses: astral-sh/setup-uv@v6
+      - name: Install test requirements
+        run: |
+          uv venv
+          uv pip install -r requirements_test.txt
+      - name: Lint
+        run: |
+          uv pip install ruff
+          .venv/bin/ruff check custom_components tests
+          .venv/bin/ruff format --check custom_components tests
+      - name: Run tests
+        run: >
+          .venv/bin/python -m pytest -p no:warnings
+          --cov=custom_components/rointe --cov-branch
+          --cov-report=term-missing --cov-fail-under=95

@@ -92,8 +92,13 @@ async def async_setup_entry(
     """Set up the radiator sensors from the config entry."""
     coordinator = entry.runtime_data
 
-    coordinator.add_sensor_entities_for_seen_keys(
-        async_add_entities, SENSOR_DESCRIPTIONS, RointeGenericSensor
+    coordinator.async_add_device_listener(
+        entry,
+        async_add_entities,
+        lambda device: [
+            RointeGenericSensor(device, coordinator, description)
+            for description in SENSOR_DESCRIPTIONS
+        ],
     )
 
 

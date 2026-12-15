@@ -8,6 +8,7 @@ from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryNotReady
 from homeassistant.helpers import entity_registry as er
+from homeassistant.util import dt as dt_util
 
 from .const import CONF_INSTALLATION, CONF_PASSWORD, CONF_USERNAME, PLATFORMS
 from .coordinator import RointeConfigEntry, RointeDataUpdateCoordinator
@@ -17,7 +18,12 @@ from .device_manager import RointeDeviceManager
 async def async_setup_entry(hass: HomeAssistant, entry: RointeConfigEntry) -> bool:
     """Set up Rointe Heaters from a config entry."""
 
-    rointe_api = RointeAPI(entry.data[CONF_USERNAME], entry.data[CONF_PASSWORD])
+    # The radiators' schedules and hourly energy records are in local time.
+    rointe_api = RointeAPI(
+        entry.data[CONF_USERNAME],
+        entry.data[CONF_PASSWORD],
+        time_zone=dt_util.get_default_time_zone(),
+    )
 
     # Login to the Rointe API.
     login_result: ApiResponse = await hass.async_add_executor_job(

@@ -1,5 +1,16 @@
 # Changelog
 
+## V2.6.0
+
+- Auto mode now picks the comfort or eco temperature from the schedule at Home Assistant's local time. Before, it used UTC, which was 1–2 hours off outside the UTC time zone (for example in Spain, or in Portugal in summer)
+- Hourly energy records are looked up in Home Assistant's time zone
+- When signing in with an email that has no Rointe Connect account (for example an account migrated to Rointe Nexa), the error now says so instead of "Invalid email or password"
+- Radiators added to the installation now show up without reloading the integration
+- A radiator with incomplete data no longer makes all the others unavailable
+- If Rointe can't be reached while starting, Home Assistant retries the setup instead of loading the integration without radiators
+- Added automated tests
+- Updated rointe-sdk to 1.7.0: clearer login errors, and unknown devices or incomplete responses from Rointe are reported instead of causing errors
+
 ## V2.5.0
 
 - **Requires Home Assistant 2026.11 or newer**

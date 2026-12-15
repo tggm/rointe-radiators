@@ -158,7 +158,9 @@ class RointeDeviceManager:
         device_data_data = device_data.get("data", None)
 
         if not device_data_data:
-            LOGGER.error("Device ID %s has no valid data. Ignoring", device_id)
+            LOGGER.warning("Device ID %s has no valid data", device_id)
+            if device_id in self.rointe_devices:
+                self.rointe_devices[device_id].hass_available = False
             return None
 
         self.raw_device_data[device_id] = device_data
@@ -246,10 +248,6 @@ class RointeDeviceManager:
 
         if not result.success:
             LOGGER.debug("_set_device_temp failed: %s", result.error_message)
-
-            # Set the device as unavailable.
-            device.hass_available = False
-
             return False
 
         # Update the device internal status
@@ -279,8 +277,6 @@ class RointeDeviceManager:
 
         if not result.success:
             LOGGER.debug("_set_device_mode failed: %s", result.error_message)
-            # Set the device as unavailable.
-            device.hass_available = False
             return False
 
         # Update the device's internal status
@@ -326,9 +322,6 @@ class RointeDeviceManager:
 
         if not result.success:
             LOGGER.debug("_set_device_preset failed: %s", result.error_message)
-
-            # Set the device as unavailable.
-            device.hass_available = False
             return False
 
         # Update the device internal status

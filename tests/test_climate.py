@@ -7,10 +7,15 @@ from zoneinfo import ZoneInfo
 
 from freezegun.api import FrozenDateTimeFactory
 import pytest
-from pytest_homeassistant.common import MockConfigEntry, snapshot_platform
+from pytest_homeassistant.common import (
+    MockConfigEntry,
+    async_fire_time_changed,
+    snapshot_platform,
+)
 from rointesdk.rointe_api import ApiResponse
 from syrupy.assertion import SnapshotAssertion
 
+from custom_components.rointe.coordinator import ROINTE_API_REFRESH_INTERVAL
 from homeassistant.components.climate import (
     ATTR_CURRENT_TEMPERATURE,
     ATTR_HVAC_ACTION,
@@ -153,7 +158,7 @@ async def test_entity_attributes(
         pytest.param(
             {"mode": "auto", "power": False, "status": "off"},
             HVACMode.OFF,
-            HVACAction.IDLE,
+            HVACAction.OFF,
             None,
             None,
             id="auto_off",
@@ -570,8 +575,9 @@ async def test_command_failure(
     service: str,
     service_data: dict[str, Any],
     message: str,
+    freezer: FrozenDateTimeFactory,
 ) -> None:
-    """Test a failed command raises and leaves the state unchanged."""
+    """Test a failed command raises and leaves the radiator available."""
     await setup_integration(hass, mock_config_entry)
     previous = hass.states.get(OFFICE)
     getattr(mock_rointe_api, api_method).return_value = ApiResponse(
@@ -585,6 +591,12 @@ async def test_command_failure(
             {ATTR_ENTITY_ID: OFFICE, **service_data},
             blocking=True,
         )
+
+    # Refresh without device data, so the poll itself doesn't restore the radiator.
+    mock_rointe_api.get_installation_devices.return_value = ApiResponse(True, [], None)
+    freezer.tick(ROINTE_API_REFRESH_INTERVAL)
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
 
     state = hass.states.get(OFFICE)
     assert state.state == previous.state

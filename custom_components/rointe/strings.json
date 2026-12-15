@@ -27,6 +27,17 @@
     }
   },
   "entity": {
+    "climate": {
+      "radiator": {
+        "state_attributes": {
+          "preset_mode": {
+            "state": {
+              "ice": "Ice"
+            }
+          }
+        }
+      }
+    },
     "sensor": {
       "current_temperature": {
         "name": "Current temperature"

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from rointesdk.rointe_api import RointeAPI
 import voluptuous as vol
@@ -125,8 +125,9 @@ class RointeConfigFlow(ConfigFlow, domain=DOMAIN):
                 ),
             )
 
-        assert self.step_user_data is not None
-        assert self.step_user_installations is not None
+        if TYPE_CHECKING:
+            assert self.step_user_data is not None
+            assert self.step_user_installations is not None
 
         # check if this installation has already been added.
         await self.async_set_unique_id(user_input[CONF_INSTALLATION])
@@ -144,6 +145,5 @@ class RointeConfigFlow(ConfigFlow, domain=DOMAIN):
 
         return self.async_create_entry(
             title=self.step_user_installations[user_input[CONF_INSTALLATION]],
-            description="Rointe",
             data=user_data,
         )

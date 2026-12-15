@@ -1,0 +1,132 @@
+"""Tests for the Rointe sensor platform."""
+
+from collections.abc import Generator
+from unittest.mock import MagicMock, patch
+
+import pytest
+from pytest_homeassistant.common import MockConfigEntry, snapshot_platform
+from rointesdk.rointe_api import ApiResponse
+from syrupy.assertion import SnapshotAssertion
+
+from homeassistant.components.sensor import (
+    ATTR_LAST_RESET,
+    ATTR_STATE_CLASS,
+    SensorDeviceClass,
+    SensorStateClass,
+)
+from homeassistant.const import (
+    ATTR_DEVICE_CLASS,
+    ATTR_FRIENDLY_NAME,
+    ATTR_UNIT_OF_MEASUREMENT,
+    STATE_UNKNOWN,
+    Platform,
+    UnitOfEnergy,
+    UnitOfPower,
+    UnitOfTemperature,
+)
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers import entity_registry as er
+
+from . import setup_integration
+
+BEDROOM_TEMPERATURE = "sensor.bedroom_current_temperature"
+BEDROOM_ENERGY = "sensor.bedroom_energy_consumption"
+BEDROOM_POWER = "sensor.bedroom_average_power_last_hour"
+
+
+@pytest.fixture(autouse=True)
+def sensor_platform_only() -> Generator[None]:
+    """Only set up the sensor platform."""
+    with patch("custom_components.rointe.PLATFORMS", [Platform.SENSOR]):
+        yield
+
+
+@pytest.mark.usefixtures("mock_rointe_api")
+async def test_sensors(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    entity_registry: er.EntityRegistry,
+    snapshot: SnapshotAssertion,
+) -> None:
+    """Test the sensor entities."""
+    await setup_integration(hass, mock_config_entry)
+
+    await snapshot_platform(hass, entity_registry, snapshot, mock_config_entry.entry_id)
+
+
+@pytest.mark.usefixtures("mock_rointe_api")
+async def test_temperature_sensor(
+    hass: HomeAssistant, mock_config_entry: MockConfigEntry
+) -> None:
+    """The temperature sensor reports the probe temperature."""
+    await setup_integration(hass, mock_config_entry)
+
+    state = hass.states.get(BEDROOM_TEMPERATURE)
+    assert state.state == "21.5"
+    assert state.attributes[ATTR_FRIENDLY_NAME] == "bedroom Current temperature"
+    assert state.attributes[ATTR_DEVICE_CLASS] == SensorDeviceClass.TEMPERATURE
+    assert state.attributes[ATTR_UNIT_OF_MEASUREMENT] == UnitOfTemperature.CELSIUS
+    assert state.attributes[ATTR_STATE_CLASS] == SensorStateClass.MEASUREMENT
+    assert ATTR_LAST_RESET not in state.attributes
+
+
+@pytest.mark.usefixtures("mock_rointe_api")
+async def test_energy_sensor(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    entity_registry: er.EntityRegistry,
+) -> None:
+    """The energy sensor reports the last hourly record."""
+    await setup_integration(hass, mock_config_entry)
+
+    state = hass.states.get(BEDROOM_ENERGY)
+    assert state.state == "0.6229"
+    assert state.attributes[ATTR_FRIENDLY_NAME] == "bedroom Energy consumption"
+    assert state.attributes[ATTR_DEVICE_CLASS] == SensorDeviceClass.ENERGY
+    assert state.attributes[ATTR_UNIT_OF_MEASUREMENT] == UnitOfEnergy.KILO_WATT_HOUR
+    assert state.attributes[ATTR_STATE_CLASS] == SensorStateClass.TOTAL
+    assert state.attributes[ATTR_LAST_RESET] == "2026-01-21T10:00:00"
+
+    entity_entry = entity_registry.async_get(BEDROOM_ENERGY)
+    assert entity_entry.options["sensor"]["suggested_display_precision"] == 3
+
+
+@pytest.mark.usefixtures("mock_rointe_api")
+async def test_power_sensor(
+    hass: HomeAssistant, mock_config_entry: MockConfigEntry
+) -> None:
+    """The power sensor reports the average power of the last hour."""
+    await setup_integration(hass, mock_config_entry)
+
+    state = hass.states.get(BEDROOM_POWER)
+    assert state.state == "675.5617"
+    assert state.attributes[ATTR_FRIENDLY_NAME] == "bedroom Average power (last hour)"
+    assert state.attributes[ATTR_DEVICE_CLASS] == SensorDeviceClass.POWER
+    assert state.attributes[ATTR_UNIT_OF_MEASUREMENT] == UnitOfPower.WATT
+    assert state.attributes[ATTR_STATE_CLASS] == SensorStateClass.MEASUREMENT
+    assert ATTR_LAST_RESET not in state.attributes
+
+
+@pytest.mark.parametrize(
+    "energy_response",
+    [
+        pytest.param(ApiResponse(False, None, "No energy data"), id="api_error"),
+        pytest.param(ApiResponse(True, None, None), id="no_data"),
+    ],
+)
+async def test_energy_sensors_without_energy_stats(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    mock_rointe_api: MagicMock,
+    energy_response: ApiResponse,
+) -> None:
+    """Energy sensors are unknown when there are no energy stats."""
+    mock_rointe_api.get_latest_energy_stats.return_value = energy_response
+
+    await setup_integration(hass, mock_config_entry)
+
+    energy_state = hass.states.get(BEDROOM_ENERGY)
+    assert energy_state.state == STATE_UNKNOWN
+    assert ATTR_LAST_RESET not in energy_state.attributes
+    assert hass.states.get(BEDROOM_POWER).state == STATE_UNKNOWN
+    assert hass.states.get(BEDROOM_TEMPERATURE).state == "21.5"

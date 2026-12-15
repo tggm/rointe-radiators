@@ -1,0 +1,3 @@
+pytest-homeassistant==2026.12.2
+pytest-cov
+rointe-sdk==1.7.0

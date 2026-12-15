@@ -2,3 +2,7 @@ sync-code.sh
 sync-back.sh
 __pycache__/
 *.pyc
+.venv/
+.coverage
+htmlcov/
+.pytest_cache/

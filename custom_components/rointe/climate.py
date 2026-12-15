@@ -140,16 +140,17 @@ class RointeHaClimate(RointeRadiatorEntity, ClimateEntity):
     def hvac_action(self) -> HVACAction:
         """Return the current HVAC action."""
 
-        # Special mode for AUTO mode and waiting for schedule to activate.
+        # Check power first: in auto mode Rointe reports status "off" both when the
+        # radiator is turned off and when it waits for the next schedule slot.
+        if not self._radiator.power:
+            return HVACAction.OFF
+
+        # On, waiting for the schedule to activate.
         if (
             self._radiator.mode == RointeOperationMode.AUTO.value
             and self._radiator.preset == HVACMode.OFF
         ):
             return HVACAction.IDLE
-
-        # Forced to off, either on Manual or Auto mode.
-        if not self._radiator.power:
-            return HVACAction.OFF
 
         # Otherwise, it's heating.
         return HVACAction.HEATING

@@ -1,6 +1,7 @@
 {
   "domain": "rointe",
   "name": "Rointe Heaters",
+  "categories": ["climate.thermostats_heating"],
   "codeowners": ["@tggm"],
   "config_flow": true,
   "documentation": "https://github.com/tggm/rointe-radiators/blob/master/README.md",
@@ -8,5 +9,5 @@
   "issue_tracker": "https://github.com/tggm/rointe-radiators/issues",
   "quality_scale": "internal",
   "requirements": ["rointe-sdk==1.7.0"],
-  "version": "2.6.0"
+  "version": "2.6.1"
 }

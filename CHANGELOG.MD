@@ -1,5 +1,11 @@
 # Changelog
 
+## V2.6.1
+
+- A radiator turned off while in auto mode now shows the action "Off" instead of "Idle". "Idle" is only shown while it waits for the next schedule slot
+- A failed command no longer marks the radiator as unavailable
+- A radiator becomes unavailable when Rointe returns no data for it, instead of keeping old values. It recovers by itself on the next valid update
+
 ## V2.6.0
 
 - Auto mode now picks the comfort or eco temperature from the schedule at Home Assistant's local time. Before, it used UTC, which was 1–2 hours off outside the UTC time zone (for example in Spain, or in Portugal in summer)

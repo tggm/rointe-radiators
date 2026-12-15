@@ -374,14 +374,23 @@ async def test_device_payload_without_data_on_refresh(
     device_data: dict[str, dict],
     freezer: FrozenDateTimeFactory,
 ) -> None:
-    """A payload without data is ignored and the device keeps its last values."""
+    """A payload without data makes the device unavailable until data is back."""
     await setup_integration(hass, mock_config_entry)
 
+    valid_payload = device_data["device-1"]
     device_data["device-1"] = {"serialnumber": "00000000000121"}
     await _refresh(hass, freezer)
 
+    for entity_id in BEDROOM_ENTITIES:
+        assert hass.states.get(entity_id).state == STATE_UNAVAILABLE
+    assert hass.states.get(OFFICE_CLIMATE).state != STATE_UNAVAILABLE
+
+    device_data["device-1"] = valid_payload
+    await _refresh(hass, freezer)
+
+    for entity_id in BEDROOM_ENTITIES:
+        assert hass.states.get(entity_id).state != STATE_UNAVAILABLE
     assert hass.states.get(BEDROOM_TEMPERATURE).state == "21.5"
-    assert hass.states.get(BEDROOM_CLIMATE).state != STATE_UNAVAILABLE
 
 
 async def test_new_device_on_refresh(

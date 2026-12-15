@@ -5,6 +5,7 @@
             "no_installations": "No Rointe installations found for this account."
         },
         "error": {
+            "account_not_found": "No Rointe Connect account uses this email. If your account was migrated to Rointe Nexa, it is not supported by this integration.",
             "invalid_auth": "Invalid email or password. Only Rointe Connect accounts are supported: Rointe Nexa accounts don't work with this integration.",
             "unable_get_installations": "An error occurred while retrieving installations"
         },

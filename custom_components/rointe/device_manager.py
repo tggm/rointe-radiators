@@ -23,6 +23,14 @@ from .const import (
 )
 
 
+def get_device_unique_id(device: RointeDevice) -> str:
+    """Return the device's serial number, or its API ID if it has none.
+
+    Rointe Connect and Rointe Nexa use different API IDs for the same device.
+    """
+    return device.serialnumber or device.id
+
+
 class RointeDeviceManager:
     """Device Manager."""
 

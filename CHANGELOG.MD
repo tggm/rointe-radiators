@@ -1,5 +1,11 @@
 # Changelog
 
+## V2.7.0
+
+- Radiators are now identified by their serial number instead of Rointe Connect's internal ID, in preparation for Rointe Nexa support. Existing entities are migrated automatically and keep their entity IDs, history and settings
+- The radiator's serial number is shown on its device page
+- Going back to an older version after this update creates duplicate entities: restore a backup instead
+
 ## V2.6.1
 
 - A radiator turned off while in auto mode now shows the action "Off" instead of "Idle". "Idle" is only shown while it waits for the next schedule slot

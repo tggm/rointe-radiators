@@ -11,7 +11,7 @@
     'config_entry_id': <ANY>,
     'config_subentry_id': None,
     'device_class': None,
-    'device_id': <DeviceEntry identifiers=[('rointe', 'device-1')]>,
+    'device_id': <DeviceEntry identifiers=[('rointe', '00000000000121'), ('rointe', 'device-1')]>,
     'disabled_by': None,
     'domain': 'sensor',
     'entity_category': None,
@@ -37,7 +37,7 @@
     'suggested_object_id': None,
     'supported_features': 0,
     'translation_key': 'effective_power',
-    'unique_id': 'device-1-power',
+    'unique_id': '00000000000121-power',
     'unit_of_measurement': <UnitOfPower.WATT: 'W'>,
   })
 # ---
@@ -69,7 +69,7 @@
     'config_entry_id': <ANY>,
     'config_subentry_id': None,
     'device_class': None,
-    'device_id': <DeviceEntry identifiers=[('rointe', 'device-1')]>,
+    'device_id': <DeviceEntry identifiers=[('rointe', '00000000000121'), ('rointe', 'device-1')]>,
     'disabled_by': None,
     'domain': 'sensor',
     'entity_category': None,
@@ -95,7 +95,7 @@
     'suggested_object_id': None,
     'supported_features': 0,
     'translation_key': 'current_temperature',
-    'unique_id': 'device-1-current_temperature',
+    'unique_id': '00000000000121-current_temperature',
     'unit_of_measurement': <UnitOfTemperature.CELSIUS: '°C'>,
   })
 # ---
@@ -127,7 +127,7 @@
     'config_entry_id': <ANY>,
     'config_subentry_id': None,
     'device_class': None,
-    'device_id': <DeviceEntry identifiers=[('rointe', 'device-1')]>,
+    'device_id': <DeviceEntry identifiers=[('rointe', '00000000000121'), ('rointe', 'device-1')]>,
     'disabled_by': None,
     'domain': 'sensor',
     'entity_category': None,
@@ -153,7 +153,7 @@
     'suggested_object_id': None,
     'supported_features': 0,
     'translation_key': 'energy_consumption',
-    'unique_id': 'device-1-energy_consumption',
+    'unique_id': '00000000000121-energy_consumption',
     'unit_of_measurement': <UnitOfEnergy.KILO_WATT_HOUR: 'kWh'>,
   })
 # ---
@@ -186,7 +186,7 @@
     'config_entry_id': <ANY>,
     'config_subentry_id': None,
     'device_class': None,
-    'device_id': <DeviceEntry identifiers=[('rointe', 'device-2')]>,
+    'device_id': <DeviceEntry identifiers=[('rointe', '00000000000122'), ('rointe', 'device-2')]>,
     'disabled_by': None,
     'domain': 'sensor',
     'entity_category': None,
@@ -212,7 +212,7 @@
     'suggested_object_id': None,
     'supported_features': 0,
     'translation_key': 'effective_power',
-    'unique_id': 'device-2-power',
+    'unique_id': '00000000000122-power',
     'unit_of_measurement': <UnitOfPower.WATT: 'W'>,
   })
 # ---
@@ -244,7 +244,7 @@
     'config_entry_id': <ANY>,
     'config_subentry_id': None,
     'device_class': None,
-    'device_id': <DeviceEntry identifiers=[('rointe', 'device-2')]>,
+    'device_id': <DeviceEntry identifiers=[('rointe', '00000000000122'), ('rointe', 'device-2')]>,
     'disabled_by': None,
     'domain': 'sensor',
     'entity_category': None,
@@ -270,7 +270,7 @@
     'suggested_object_id': None,
     'supported_features': 0,
     'translation_key': 'current_temperature',
-    'unique_id': 'device-2-current_temperature',
+    'unique_id': '00000000000122-current_temperature',
     'unit_of_measurement': <UnitOfTemperature.CELSIUS: '°C'>,
   })
 # ---
@@ -302,7 +302,7 @@
     'config_entry_id': <ANY>,
     'config_subentry_id': None,
     'device_class': None,
-    'device_id': <DeviceEntry identifiers=[('rointe', 'device-2')]>,
+    'device_id': <DeviceEntry identifiers=[('rointe', '00000000000122'), ('rointe', 'device-2')]>,
     'disabled_by': None,
     'domain': 'sensor',
     'entity_category': None,
@@ -328,7 +328,7 @@
     'suggested_object_id': None,
     'supported_features': 0,
     'translation_key': 'energy_consumption',
-    'unique_id': 'device-2-energy_consumption',
+    'unique_id': '00000000000122-energy_consumption',
     'unit_of_measurement': <UnitOfEnergy.KILO_WATT_HOUR: 'kWh'>,
   })
 # ---

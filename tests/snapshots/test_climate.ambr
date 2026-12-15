@@ -24,7 +24,7 @@
     'config_entry_id': <ANY>,
     'config_subentry_id': None,
     'device_class': None,
-    'device_id': <DeviceEntry identifiers=[('rointe', 'device-1')]>,
+    'device_id': <DeviceEntry identifiers=[('rointe', '00000000000121'), ('rointe', 'device-1')]>,
     'disabled_by': None,
     'domain': 'climate',
     'entity_category': None,
@@ -47,7 +47,7 @@
     'suggested_object_id': None,
     'supported_features': <ClimateEntityFeature: 401>,
     'translation_key': 'radiator',
-    'unique_id': 'device-1',
+    'unique_id': '00000000000121',
     'unit_of_measurement': None,
   })
 # ---
@@ -108,7 +108,7 @@
     'config_entry_id': <ANY>,
     'config_subentry_id': None,
     'device_class': None,
-    'device_id': <DeviceEntry identifiers=[('rointe', 'device-2')]>,
+    'device_id': <DeviceEntry identifiers=[('rointe', '00000000000122'), ('rointe', 'device-2')]>,
     'disabled_by': None,
     'domain': 'climate',
     'entity_category': None,
@@ -131,7 +131,7 @@
     'suggested_object_id': None,
     'supported_features': <ClimateEntityFeature: 401>,
     'translation_key': 'radiator',
-    'unique_id': 'device-2',
+    'unique_id': '00000000000122',
     'unit_of_measurement': None,
   })
 # ---

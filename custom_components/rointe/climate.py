@@ -21,6 +21,7 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .const import LOGGER, RointeCommand, RointeOperationMode, RointePreset
 from .coordinator import RointeConfigEntry, RointeDataUpdateCoordinator
+from .device_manager import get_device_unique_id
 from .entity import RointeRadiatorEntity
 
 AVAILABLE_HVAC_MODES: list[HVACMode] = [HVACMode.OFF, HVACMode.HEAT, HVACMode.AUTO]
@@ -79,7 +80,9 @@ class RointeHaClimate(RointeRadiatorEntity, ClimateEntity):
     ) -> None:
         """Init the Climate entity."""
 
-        super().__init__(coordinator, radiator, unique_id=radiator.id)
+        super().__init__(
+            coordinator, radiator, unique_id=get_device_unique_id(radiator)
+        )
 
     @property
     def native_target_temperature(self) -> float | None:

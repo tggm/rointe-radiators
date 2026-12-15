@@ -225,6 +225,8 @@ async def test_device_info(
         (DOMAIN, "device-1"), mock_config_entry.entry_id
     )
     assert device is not None
+    assert device.identifiers == {(DOMAIN, "00000000000121"), (DOMAIN, "device-1")}
+    assert device.serial_number == "00000000000121"
     assert device.name == "bedroom"
     assert device.manufacturer == "Rointe"
     assert device.model == model
@@ -414,3 +416,152 @@ async def test_new_device_on_refresh(
 
     assert hass.states.get(OFFICE_CLIMATE) is not None
     assert hass.states.get(OFFICE_TEMPERATURE).state == "21.5"
+
+
+def _register_old_entities(
+    entry: MockConfigEntry,
+    device_registry: dr.DeviceRegistry,
+    entity_registry: er.EntityRegistry,
+    device_id: str,
+) -> tuple[str, dict[str, str]]:
+    """Register a radiator like 2.6.1 did.
+
+    Return its device registry ID and its entity IDs by unique ID suffix.
+    """
+    device = device_registry.async_get_or_create(
+        config_entry_id=entry.entry_id, identifiers={(DOMAIN, device_id)}
+    )
+    entity_ids = {
+        suffix: entity_registry.async_get_or_create(
+            domain,
+            DOMAIN,
+            f"{device_id}{suffix}",
+            config_entry=entry,
+            device_id=device.id,
+            suggested_object_id=f"custom_{device_id}{suffix}",
+        ).entity_id
+        for domain, suffix in (
+            ("climate", ""),
+            ("sensor", "-current_temperature"),
+            ("sensor", "-energy_consumption"),
+            ("sensor", "-power"),
+        )
+    }
+    return device.id, entity_ids
+
+
+@pytest.mark.usefixtures("mock_rointe_api")
+async def test_migrate_to_serial_number(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    device_registry: dr.DeviceRegistry,
+    entity_registry: er.EntityRegistry,
+) -> None:
+    """Existing entities and devices are kept when moving to serial numbers."""
+    mock_config_entry.add_to_hass(hass)
+    old_device_id, old_entity_ids = _register_old_entities(
+        mock_config_entry, device_registry, entity_registry, "device-1"
+    )
+
+    await setup_integration(hass, mock_config_entry)
+
+    for suffix, entity_id in old_entity_ids.items():
+        entity_entry = entity_registry.async_get(entity_id)
+        assert entity_entry.unique_id == f"00000000000121{suffix}"
+        assert entity_entry.device_id == old_device_id
+        assert hass.states.get(entity_id).state != STATE_UNAVAILABLE
+
+    # Two radiators, with a climate entity and three sensors each.
+    assert (
+        len(
+            er.async_entries_for_config_entry(
+                entity_registry, mock_config_entry.entry_id
+            )
+        )
+        == 8
+    )
+    assert (
+        len(
+            dr.async_entries_for_config_entry(
+                device_registry, mock_config_entry.entry_id
+            )
+        )
+        == 2
+    )
+
+
+async def test_migrate_device_offline_during_setup(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    mock_rointe_api: MagicMock,
+    device_registry: dr.DeviceRegistry,
+    entity_registry: er.EntityRegistry,
+    device_data: dict[str, dict],
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """A radiator that fails during setup is migrated once it responds."""
+    mock_config_entry.add_to_hass(hass)
+    _, old_entity_ids = _register_old_entities(
+        mock_config_entry, device_registry, entity_registry, "device-1"
+    )
+    mock_rointe_api.get_device.side_effect = {
+        "device-1": ApiResponse(False, None, "Device offline"),
+        "device-2": ApiResponse(True, device_data["device-2"], None),
+    }.get
+    await setup_integration(hass, mock_config_entry)
+    assert entity_registry.async_get(old_entity_ids[""]).unique_id == "device-1"
+
+    mock_rointe_api.get_device.side_effect = _device_responses(device_data)
+    await _refresh(hass, freezer)
+
+    for suffix, entity_id in old_entity_ids.items():
+        assert (
+            entity_registry.async_get(entity_id).unique_id == f"00000000000121{suffix}"
+        )
+        assert hass.states.get(entity_id).state != STATE_UNAVAILABLE
+
+
+@pytest.mark.usefixtures("mock_rointe_api")
+async def test_no_serial_number(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    device_registry: dr.DeviceRegistry,
+    entity_registry: er.EntityRegistry,
+    device_data: dict[str, dict],
+) -> None:
+    """A radiator without a serial number keeps using its API ID."""
+    device_data["device-1"]["serialnumber"] = ""
+    mock_config_entry.add_to_hass(hass)
+    _, old_entity_ids = _register_old_entities(
+        mock_config_entry, device_registry, entity_registry, "device-1"
+    )
+
+    await setup_integration(hass, mock_config_entry)
+
+    for suffix, entity_id in old_entity_ids.items():
+        assert entity_registry.async_get(entity_id).unique_id == f"device-1{suffix}"
+        assert hass.states.get(entity_id).state != STATE_UNAVAILABLE
+
+
+@pytest.mark.usefixtures("mock_rointe_api")
+async def test_migration_conflict(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    device_registry: dr.DeviceRegistry,
+    entity_registry: er.EntityRegistry,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Entities left by a downgrade don't replace the already migrated ones."""
+    mock_config_entry.add_to_hass(hass)
+    migrated_entry = entity_registry.async_get_or_create(
+        "climate", DOMAIN, "00000000000121", config_entry=mock_config_entry
+    )
+    _, old_entity_ids = _register_old_entities(
+        mock_config_entry, device_registry, entity_registry, "device-1"
+    )
+
+    await setup_integration(hass, mock_config_entry)
+
+    assert entity_registry.async_get(old_entity_ids[""]).unique_id == "device-1"
+    assert hass.states.get(migrated_entry.entity_id).state != STATE_UNAVAILABLE
+    assert f"Not migrating {old_entity_ids['']}" in caplog.text

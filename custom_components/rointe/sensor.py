@@ -21,6 +21,7 @@ from .coordinator import (
     RointeDataUpdateCoordinator,
     RointeSensorEntityDescription,
 )
+from .device_manager import get_device_unique_id
 from .entity import RointeRadiatorEntity
 
 
@@ -118,7 +119,7 @@ class RointeGenericSensor(RointeRadiatorEntity, SensorEntity):
         super().__init__(
             coordinator,
             radiator,
-            unique_id=f"{radiator.id}-{description.key}",
+            unique_id=f"{get_device_unique_id(radiator)}-{description.key}",
         )
 
         self.entity_description = description

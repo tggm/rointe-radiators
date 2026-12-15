@@ -7,7 +7,7 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import DOMAIN, ROINTE_MANUFACTURER
 from .coordinator import RointeDataUpdateCoordinator
-from .device_manager import RointeDevice, RointeDeviceManager
+from .device_manager import RointeDevice, RointeDeviceManager, get_device_unique_id
 
 
 class RointeBaseEntity(CoordinatorEntity):
@@ -52,10 +52,15 @@ class RointeRadiatorEntity(RointeBaseEntity):
             )
 
         return DeviceInfo(
-            identifiers={(DOMAIN, self._radiator.id)},
+            # The API ID links to the device registered by versions before 2.7.0.
+            identifiers={
+                (DOMAIN, get_device_unique_id(self._radiator)),
+                (DOMAIN, self._radiator.id),
+            },
             manufacturer=ROINTE_MANUFACTURER,
             name=self._radiator.name,
             model=product_name,
+            serial_number=self._radiator.serialnumber or None,
             sw_version=self._radiator.firmware_version,
         )
 

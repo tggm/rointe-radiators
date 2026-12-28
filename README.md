@@ -20,6 +20,10 @@ This integration works with **Rointe Connect** accounts. **Rointe Nexa** account
 - Provides a sensor with the current temperature, as measured by the device.
 - Choose between presets (Eco, Comfort) or Manual Mode
 - Energy data (consumed energy and average power, per hour)
+- Heating element sensor, with the same states as the control panel:
+  - **Idle**: the heating element is off
+  - **Full power**: the heating element is on all the time, to reach the target temperature
+  - **Fuzzy Logic** (FZL on the panel): the target temperature has been reached, and the heating element switches on and off in short cycles to keep it
 - Settings for each radiator: comfort and eco temperatures, control panel locks, anti-frost, and user mode with its minimum and maximum temperatures
 
 **Note on energy data**: Rointe publishes energy statistics once per hour, after each hour ends. The energy consumption and average power sensors show the last completed hour, so they lag 1–2 hours behind. Average power is the average during that hour, not live power.

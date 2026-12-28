@@ -3,6 +3,7 @@
     "backlight": 1,
     "block_local": false,
     "block_remote": true,
+    "status_warming": 0,
     "um_password": "1234",
     "backlight_on": 1,
     "color": "#ffa600",

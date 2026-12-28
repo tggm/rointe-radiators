@@ -61,6 +61,14 @@
       },
       "effective_power": {
         "name": "Average power (last hour)"
+      },
+      "heating_element": {
+        "name": "Heating element",
+        "state": {
+          "idle": "Idle",
+          "full_power": "Full power",
+          "fuzzy_logic": "Fuzzy Logic"
+        }
       }
     },
     "switch": {

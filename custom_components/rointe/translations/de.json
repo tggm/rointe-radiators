@@ -1,0 +1,94 @@
+{
+    "config": {
+        "step": {
+            "user": {
+                "title": "Rointe Connect-Zugangsdaten eingeben",
+                "description": "Verwende die E-Mail-Adresse und das Passwort deiner Rointe Connect-App. Rointe Nexa-Konten werden nicht unterstützt.",
+                "data": {
+                    "rointe_username": "E-Mail",
+                    "rointe_password": "Passwort"
+                }
+            },
+            "installation": {
+                "title": "Installation auswählen",
+                "data": {
+                    "rointe_installation": "Installation"
+                }
+            }
+        },
+        "error": {
+            "account_not_found": "Kein Rointe Connect-Konto verwendet diese E-Mail-Adresse. Wenn dein Konto zu Rointe Nexa migriert wurde, wird es von dieser Integration nicht unterstützt.",
+            "invalid_auth": "Ungültige E-Mail-Adresse oder ungültiges Passwort. Nur Rointe Connect-Konten werden unterstützt: Rointe Nexa-Konten funktionieren mit dieser Integration nicht.",
+            "unable_get_installations": "Beim Abrufen der Installationen ist ein Fehler aufgetreten"
+        },
+        "abort": {
+            "already_configured": "Gerät ist bereits konfiguriert",
+            "no_installations": "Für dieses Konto wurden keine Rointe-Installationen gefunden."
+        }
+    },
+    "entity": {
+        "climate": {
+            "radiator": {
+                "state_attributes": {
+                    "preset_mode": {
+                        "state": {
+                            "ice": "Frostschutz"
+                        }
+                    }
+                }
+            }
+        },
+        "number": {
+            "comfort_temperature": {
+                "name": "Komforttemperatur"
+            },
+            "eco_temperature": {
+                "name": "Eco-Temperatur"
+            },
+            "user_mode_min_temperature": {
+                "name": "Minimaltemperatur im Benutzermodus"
+            },
+            "user_mode_max_temperature": {
+                "name": "Maximaltemperatur im Benutzermodus"
+            }
+        },
+        "sensor": {
+            "current_temperature": {
+                "name": "Aktuelle Temperatur"
+            },
+            "energy_consumption": {
+                "name": "Energieverbrauch"
+            },
+            "effective_power": {
+                "name": "Durchschnittliche Leistung (letzte Stunde)"
+            },
+            "heating_element": {
+                "name": "Heizelement",
+                "state": {
+                    "idle": "Inaktiv",
+                    "full_power": "Volle Leistung",
+                    "fuzzy_logic": "Fuzzy Logic"
+                }
+            }
+        },
+        "switch": {
+            "panel_lock": {
+                "name": "Bedienfeldsperre"
+            },
+            "remote_panel_lock": {
+                "name": "Fernsperre des Bedienfelds"
+            },
+            "anti_frost": {
+                "name": "Frostschutz"
+            },
+            "user_mode": {
+                "name": "Benutzermodus"
+            }
+        }
+    },
+    "exceptions": {
+        "set_setting_failed": {
+            "message": "Eine Einstellung von {name} konnte nicht geändert werden"
+        }
+    }
+}

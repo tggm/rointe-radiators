@@ -1,21 +1,12 @@
 {
     "config": {
-        "abort": {
-            "already_configured": "Device is already configured",
-            "no_installations": "No Rointe installations found for this account."
-        },
-        "error": {
-            "account_not_found": "No Rointe Connect account uses this email. If your account was migrated to Rointe Nexa, it is not supported by this integration.",
-            "invalid_auth": "Invalid email or password. Only Rointe Connect accounts are supported: Rointe Nexa accounts don't work with this integration.",
-            "unable_get_installations": "An error occurred while retrieving installations"
-        },
         "step": {
             "user": {
                 "title": "Fill in your Rointe Connect information",
                 "description": "Use the email and password of your Rointe Connect app. Rointe Nexa accounts are not supported.",
                 "data": {
-                    "rointe_password": "Password",
-                    "rointe_username": "Email"
+                    "rointe_username": "Email",
+                    "rointe_password": "Password"
                 }
             },
             "installation": {
@@ -24,6 +15,15 @@
                     "rointe_installation": "Installation"
                 }
             }
+        },
+        "error": {
+            "account_not_found": "No Rointe Connect account uses this email. If your account was migrated to Rointe Nexa, it is not supported by this integration.",
+            "invalid_auth": "Invalid email or password. Only Rointe Connect accounts are supported: Rointe Nexa accounts don't work with this integration.",
+            "unable_get_installations": "An error occurred while retrieving installations"
+        },
+        "abort": {
+            "already_configured": "Device is already configured",
+            "no_installations": "No Rointe installations found for this account."
         }
     },
     "entity": {
@@ -61,6 +61,14 @@
             },
             "effective_power": {
                 "name": "Average power (last hour)"
+            },
+            "heating_element": {
+                "name": "Heating element",
+                "state": {
+                    "idle": "Idle",
+                    "full_power": "Full power",
+                    "fuzzy_logic": "Fuzzy Logic"
+                }
             }
         },
         "switch": {

@@ -39,6 +39,8 @@ class RointeSensorEntityDescription(
 ):
     """Define an object to describe Rointe sensor entities."""
 
+    exists_fn: Callable[[RointeDevice], bool] = lambda radiator: True
+
 
 class RointeDataUpdateCoordinator(DataUpdateCoordinator[dict[str, RointeDevice]]):
     """Rointe data coordinator."""

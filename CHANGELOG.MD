@@ -1,6 +1,6 @@
 # Changelog
 
-## V2.7.0
+## V2.7.0 (2026-12-28)
 
 New settings on each radiator's device page, under Configuration:
 
@@ -21,13 +21,13 @@ Other changes:
 - Diagnostics no longer include the user mode PIN
 - Updated rointe-sdk to 1.8.0
 
-## V2.6.1
+## V2.6.1 (2026-12-15)
 
 - A radiator turned off while in auto mode now shows the action "Off" instead of "Idle". "Idle" is only shown while it waits for the next schedule slot
 - A failed command no longer marks the radiator as unavailable
 - A radiator becomes unavailable when Rointe returns no data for it, instead of keeping old values. It recovers by itself on the next valid update
 
-## V2.6.0
+## V2.6.0 (not released on its own, included in 2.6.1)
 
 - Auto mode now picks the comfort or eco temperature from the schedule at Home Assistant's local time. Before, it used UTC, which was 1–2 hours off outside the UTC time zone (for example in Spain, or in Portugal in summer)
 - Hourly energy records are looked up in Home Assistant's time zone
@@ -38,7 +38,7 @@ Other changes:
 - Added automated tests
 - Updated rointe-sdk to 1.7.0: clearer login errors, and unknown devices or incomplete responses from Rointe are reported instead of causing errors
 
-## V2.5.0
+## V2.5.0 (2026-12-14)
 
 - **Requires Home Assistant 2026.11 or newer**
 - Turning a radiator on (or switching a manual radiator to heat) keeps its last target temperature instead of jumping to the comfort temperature; radiators in auto mode go back to auto (#43)
@@ -53,7 +53,7 @@ Other changes:
 - The login screen and the invalid authentication error now say that only Rointe Connect accounts are supported, not Rointe Nexa (#38)
 - README: minimum Home Assistant version and a note on how energy data is reported
 
-## V2.4.0
+## V2.4.0 (2026-12-09)
 
 - Removed the firmware update entity. Rointe no longer allows reading the firmware list, so the entity could not work and logged an error every 15 seconds (#40). Existing update entities are removed automatically. The installed firmware version is still shown in the device info
 - Added support for `climate.turn_on` and `climate.turn_off` (#31)
@@ -62,7 +62,7 @@ Other changes:
 - Sensor names are now translatable (entity IDs are unchanged)
 - Code cleanups: config entry `runtime_data`, `icons.json`, removed unused constants, removed a deprecated device registry call
 
-## V2.3.0
+## V2.3.0 (2026-12-08)
 
 - Fixed user mode detection (`user_mode_supported` was never called)
 - Fixed the device model of unknown devices being a tuple, which breaks on newer Home Assistant versions (#39, thanks @gjohansson-ST)
@@ -70,49 +70,49 @@ Other changes:
 - Minimum Home Assistant version is now 2025.1.0
 - Removed unused code
 
-## V2.2.2
+## V2.2.2 (2025-02-17)
 
 - Refactor the configuration flow
 - Additional debug messages
 - Updated the code to the HA 2025.3.0.dev0
 - Minor cleanups
 
-## V2.2.1
+## V2.2.1 (2025-01-12)
 
 - Updated the repository name to rointe-radiators
 
-## V2.2.0
+## V2.2.0 (2025-01-12)
 
 - Updated to rointe-sdk 1.6.0
   - Fixes a lot of linting errors on the library
   - Fixes some API responses error handling.
 
-## V2.1.0
+## V2.1.0 (2025-01-10)
 
 - Adds missing oval towel support. (#15)
 
-## v2.0.0
+## v2.0.0 (2025-01-08, as pre-release v2.0.0-1)
 
 - Updated to HA 2015.01
 - Some bug fixes
 
-## v1.4.0
+## v1.4.0 (2023-09-25)
 
 - Support for Oval Towel
 
-## v1.3.0
+## v1.3.0 (2022-12-11)
 
 - Support for sub-zones
 
-## v1.2.7
+## v1.2.7 (2022-12-11)
 
 - Experimental support for Belize/Olympia radiators
 
-## v1.2.6
+## v1.2.6 (2022-12-11)
 
 - Extended debugging during setup.
 
-## v1.2.5
+## v1.2.5 (2022-12-10)
 
 - Bugfixes
 
@@ -120,11 +120,11 @@ Other changes:
 
 - Refresh from the main repo.
 
-## V1.2.3
+## V1.2.3 (2022-12-05)
 
 - Debug statements.
 
-## V1.2.0
+## V1.2.0 (2022-12-01)
 
 - Take into account not all firmware upgrades are possible.
 - Forces updating the device registry.
@@ -138,7 +138,7 @@ Other changes:
 - Added climate icon
 -
 
-## V1.0.10
+## V1.0.10 (2022-11-27)
 
 - Added missing entity descriptors
 - Set the devices as unavailable if communication errors occur.
@@ -147,7 +147,7 @@ Other changes:
 - Bump rointe-sdk to v1.0.9b1
 - Decrease update messages log level and remove excessive error messages.
 
-## V1.0.8
+## V1.0.8 (2022-01-24)
 
 - Authentication refresh fix.
 - Setting HVAC mode to Auto now sets the temperature to Comfort.

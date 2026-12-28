@@ -45,6 +45,7 @@ async def test_diagnostics(
     for device in diagnostics["devices"].values():
         assert device["raw"]["installation"] == REDACTED
         assert device["raw"]["serialnumber"] == REDACTED
+    assert diagnostics["devices"]["device-1"]["raw"]["data"]["um_password"] == REDACTED
 
 
 async def test_diagnostics_degraded(

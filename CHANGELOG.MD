@@ -5,6 +5,9 @@
 - Radiators are now identified by their serial number instead of Rointe Connect's internal ID, in preparation for Rointe Nexa support. Existing entities are migrated automatically and keep their entity IDs, history and settings
 - The radiator's serial number is shown on its device page
 - Added the comfort and eco temperatures of each radiator as settings (on the device page, under Configuration), with the same limits as the Rointe app: comfort 19–30 °C, eco 7.5–18.5 °C. A radiator heating at that preset switches to the new temperature right away
+- Added the control panel locks as settings: "Panel lock", which can also be unlocked on the panel, and "Remote panel lock", which can only be unlocked from the app or Home Assistant. Neither stops Home Assistant from controlling the radiator
+- Added "Anti-frost" and "User mode" settings, and the user mode's minimum (7–18.5 °C) and maximum (19–30 °C) temperatures. While user mode is on, the comfort and eco temperatures stay within its range
+- Diagnostics no longer include the PIN of the control panel's user mode
 - Updated rointe-sdk to 1.8.0
 - Going back to an older version after this update creates duplicate entities: restore a backup instead
 

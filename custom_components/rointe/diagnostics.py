@@ -22,6 +22,8 @@ TO_REDACT = {
     "serialnumber",
     "serial_number",
     "ssid",
+    # The PIN of the control panel's user mode.
+    "um_password",
     "user",
     "userid",
     "user_id",

@@ -15,6 +15,8 @@
           'data': dict({
             'backlight': 1,
             'backlight_on': 1,
+            'block_local': False,
+            'block_remote': True,
             'color': '#ffa600',
             'comfort': 21,
             'comfort_minus': 0.0,
@@ -48,6 +50,7 @@
             'type': 'radiator',
             'um_max_temp': 23,
             'um_min_temp': 17,
+            'um_password': '**REDACTED**',
             'user_mode': False,
           }),
           'firmware': dict({
@@ -138,6 +141,8 @@
           'data': dict({
             'backlight': 1,
             'backlight_on': 1,
+            'block_local': False,
+            'block_remote': True,
             'color': '#ffa600',
             'comfort': 21,
             'comfort_minus': 0.0,
@@ -171,6 +176,7 @@
             'type': 'radiator',
             'um_max_temp': 23,
             'um_min_temp': 17,
+            'um_password': '**REDACTED**',
             'user_mode': False,
           }),
           'firmware': dict({

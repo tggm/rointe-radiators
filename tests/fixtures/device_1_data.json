@@ -1,6 +1,9 @@
 {
   "data": {
     "backlight": 1,
+    "block_local": false,
+    "block_remote": true,
+    "um_password": "1234",
     "backlight_on": 1,
     "color": "#ffa600",
     "comfort": 21,

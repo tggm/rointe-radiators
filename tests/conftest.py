@@ -95,4 +95,5 @@ def mock_rointe_api(
         api.set_device_mode.return_value = ApiResponse(True, None, None)
         api.set_device_preset.return_value = ApiResponse(True, None, None)
         api.set_device_preset_temp.return_value = ApiResponse(True, None, None)
+        api.set_device_setting.return_value = ApiResponse(True, None, None)
         yield api

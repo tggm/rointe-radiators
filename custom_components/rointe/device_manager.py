@@ -345,6 +345,22 @@ class RointeDeviceManager:
 
         return True
 
+    async def set_setting(
+        self, device: RointeDevice, setting: str, value: bool | float
+    ) -> bool:
+        """Change a setting, named as its device attribute and API field."""
+
+        result: ApiResponse = await self.hass.async_add_executor_job(
+            self.rointe_api.set_device_setting, device, setting, value
+        )
+
+        if not result.success:
+            LOGGER.debug("set_setting %s failed: %s", setting, result.error_message)
+            return False
+
+        setattr(device, setting, value)
+        return True
+
     async def _set_device_preset(self, device: RointeDevice, preset: str) -> bool:
         """Set device preset mode."""
 

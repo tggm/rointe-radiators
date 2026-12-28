@@ -1,8 +1,8 @@
-"""Comfort and eco temperature settings of Rointe radiators."""
+"""Temperature settings of Rointe radiators."""
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 
 from rointesdk.device import RointeDevice
@@ -19,35 +19,75 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .const import DOMAIN, RointePreset
 from .coordinator import RointeConfigEntry, RointeDataUpdateCoordinator
-from .device_manager import get_device_unique_id
+from .device_manager import RointeDeviceManager, get_device_unique_id
 from .entity import RointeRadiatorEntity
+
+# The same limits as the Rointe app.
+COMFORT_LIMITS = (19.0, 30.0)
+ECO_LIMITS = (7.5, 18.5)
+USER_MODE_MIN_LIMITS = (7.0, 18.5)
+USER_MODE_MAX_LIMITS = (19.0, 30.0)
+
+
+def _within_user_mode(
+    radiator: RointeDevice, limits: tuple[float, float]
+) -> tuple[float, float]:
+    """Narrow preset limits to the user mode range while user mode is on."""
+    low, high = limits
+    if radiator.user_mode_supported() and radiator.user_mode:
+        low = max(low, radiator.um_min_temp)
+        high = max(low, min(high, radiator.um_max_temp))
+    return low, high
 
 
 @dataclass(frozen=True, kw_only=True)
 class RointeNumberEntityDescription(NumberEntityDescription):
-    """Describe a Rointe preset temperature."""
+    """Describe a Rointe temperature setting."""
 
-    preset: RointePreset
     value_fn: Callable[[RointeDevice], float]
+    limits_fn: Callable[[RointeDevice], tuple[float, float]]
+    set_fn: Callable[[RointeDeviceManager, RointeDevice, float], Awaitable[bool]]
+    exists_fn: Callable[[RointeDevice], bool] = lambda radiator: True
 
 
-# The same limits as the Rointe app.
 NUMBER_DESCRIPTIONS = [
     RointeNumberEntityDescription(
         key="comfort_temperature",
         translation_key="comfort_temperature",
-        preset=RointePreset.COMFORT,
-        native_min_value=19,
-        native_max_value=30,
         value_fn=lambda radiator: radiator.comfort_temp,
+        limits_fn=lambda radiator: _within_user_mode(radiator, COMFORT_LIMITS),
+        set_fn=lambda manager, radiator, value: manager.set_preset_temp(
+            radiator, RointePreset.COMFORT, value
+        ),
     ),
     RointeNumberEntityDescription(
         key="eco_temperature",
         translation_key="eco_temperature",
-        preset=RointePreset.ECO,
-        native_min_value=7.5,
-        native_max_value=18.5,
         value_fn=lambda radiator: radiator.eco_temp,
+        limits_fn=lambda radiator: _within_user_mode(radiator, ECO_LIMITS),
+        set_fn=lambda manager, radiator, value: manager.set_preset_temp(
+            radiator, RointePreset.ECO, value
+        ),
+    ),
+    RointeNumberEntityDescription(
+        key="user_mode_min_temperature",
+        translation_key="user_mode_min_temperature",
+        value_fn=lambda radiator: radiator.um_min_temp,
+        limits_fn=lambda radiator: USER_MODE_MIN_LIMITS,
+        set_fn=lambda manager, radiator, value: manager.set_setting(
+            radiator, "um_min_temp", value
+        ),
+        exists_fn=lambda radiator: radiator.user_mode_supported(),
+    ),
+    RointeNumberEntityDescription(
+        key="user_mode_max_temperature",
+        translation_key="user_mode_max_temperature",
+        value_fn=lambda radiator: radiator.um_max_temp,
+        limits_fn=lambda radiator: USER_MODE_MAX_LIMITS,
+        set_fn=lambda manager, radiator, value: manager.set_setting(
+            radiator, "um_max_temp", value
+        ),
+        exists_fn=lambda radiator: radiator.user_mode_supported(),
     ),
 ]
 
@@ -57,21 +97,22 @@ async def async_setup_entry(
     entry: RointeConfigEntry,
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
-    """Set up the preset temperatures from the config entry."""
+    """Set up the temperature settings from the config entry."""
     coordinator = entry.runtime_data
 
     coordinator.async_add_device_listener(
         entry,
         async_add_entities,
         lambda device: [
-            RointePresetTemperature(device, coordinator, description)
+            RointeTemperatureSetting(device, coordinator, description)
             for description in NUMBER_DESCRIPTIONS
+            if description.exists_fn(device)
         ],
     )
 
 
-class RointePresetTemperature(RointeRadiatorEntity, NumberEntity):
-    """Temperature of a radiator preset."""
+class RointeTemperatureSetting(RointeRadiatorEntity, NumberEntity):
+    """A temperature setting of a radiator."""
 
     entity_description: RointeNumberEntityDescription
     _attr_has_entity_name = True
@@ -86,7 +127,7 @@ class RointePresetTemperature(RointeRadiatorEntity, NumberEntity):
         coordinator: RointeDataUpdateCoordinator,
         description: RointeNumberEntityDescription,
     ) -> None:
-        """Initialize the preset temperature."""
+        """Initialize the temperature setting."""
         super().__init__(
             coordinator,
             radiator,
@@ -96,19 +137,29 @@ class RointePresetTemperature(RointeRadiatorEntity, NumberEntity):
 
     @property
     def native_value(self) -> float:
-        """Return the preset temperature."""
+        """Return the temperature."""
         return self.entity_description.value_fn(self._radiator)
 
+    @property
+    def native_min_value(self) -> float:
+        """Return the lowest temperature allowed."""
+        return self.entity_description.limits_fn(self._radiator)[0]
+
+    @property
+    def native_max_value(self) -> float:
+        """Return the highest temperature allowed."""
+        return self.entity_description.limits_fn(self._radiator)[1]
+
     async def async_set_native_value(self, value: float) -> None:
-        """Set the preset temperature."""
-        if not await self.device_manager.set_preset_temp(
-            self._radiator, self.entity_description.preset, value
+        """Set the temperature."""
+        if not await self.entity_description.set_fn(
+            self.device_manager, self._radiator, value
         ):
             raise HomeAssistantError(
                 translation_domain=DOMAIN,
-                translation_key="set_preset_temperature_failed",
+                translation_key="set_setting_failed",
                 translation_placeholders={"name": self._radiator.name},
             )
 
-        # The climate entity shows the new target too.
+        # Other entities of the radiator, like its climate target, change too.
         self.coordinator.async_update_listeners()

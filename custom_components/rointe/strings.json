@@ -44,6 +44,12 @@
       },
       "eco_temperature": {
         "name": "Eco temperature"
+      },
+      "user_mode_min_temperature": {
+        "name": "User mode minimum temperature"
+      },
+      "user_mode_max_temperature": {
+        "name": "User mode maximum temperature"
       }
     },
     "sensor": {
@@ -56,11 +62,25 @@
       "effective_power": {
         "name": "Average power (last hour)"
       }
+    },
+    "switch": {
+      "panel_lock": {
+        "name": "Panel lock"
+      },
+      "remote_panel_lock": {
+        "name": "Remote panel lock"
+      },
+      "anti_frost": {
+        "name": "Anti-frost"
+      },
+      "user_mode": {
+        "name": "User mode"
+      }
     }
   },
   "exceptions": {
-    "set_preset_temperature_failed": {
-      "message": "Failed to set the preset temperature of {name}"
+    "set_setting_failed": {
+      "message": "Failed to change a setting of {name}"
     }
   }
 }

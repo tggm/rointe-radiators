@@ -471,15 +471,14 @@ async def test_migrate_to_serial_number(
         assert entity_entry.device_id == old_device_id
         assert hass.states.get(entity_id).state != STATE_UNAVAILABLE
 
-    # Two radiators, with a climate entity and three sensors and two numbers each.
-    assert (
-        len(
-            er.async_entries_for_config_entry(
-                entity_registry, mock_config_entry.entry_id
-            )
+    # A migrated entity that wasn't found would be registered again with a suffix.
+    assert not [
+        entity_entry.entity_id
+        for entity_entry in er.async_entries_for_config_entry(
+            entity_registry, mock_config_entry.entry_id
         )
-        == 12
-    )
+        if entity_entry.entity_id.endswith("_2")
+    ]
     assert (
         len(
             dr.async_entries_for_config_entry(

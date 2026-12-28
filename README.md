@@ -20,6 +20,7 @@ This integration works with **Rointe Connect** accounts. **Rointe Nexa** account
 - Provides a sensor with the current temperature, as measured by the device.
 - Choose between presets (Eco, Comfort) or Manual Mode
 - Energy data (consumed energy and average power, per hour)
+- Settings for each radiator: comfort and eco temperatures, control panel locks, anti-frost, and user mode with its minimum and maximum temperatures
 
 **Note on energy data**: Rointe publishes energy statistics once per hour, after each hour ends. The energy consumption and average power sensors show the last completed hour, so they lag 1–2 hours behind. Average power is the average during that hour, not live power.
 
@@ -40,7 +41,6 @@ After a long hiatus and with the arrival of winter 🥶, as of December 2026, I'
 
 ## Upcoming features
 
-- Configure preset temperatures
 - Control screen brightness (for elegible devices)
 - Control screen color.
 

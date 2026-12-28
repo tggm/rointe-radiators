@@ -11,6 +11,8 @@ from syrupy.assertion import SnapshotAssertion
 
 from homeassistant.components.climate import ATTR_TEMPERATURE
 from homeassistant.components.number import (
+    ATTR_MAX,
+    ATTR_MIN,
     ATTR_VALUE,
     DOMAIN as NUMBER_DOMAIN,
     SERVICE_SET_VALUE,
@@ -25,6 +27,8 @@ from . import setup_integration
 OFFICE_CLIMATE = "climate.office"
 OFFICE_COMFORT = "number.office_comfort_temperature"
 OFFICE_ECO = "number.office_eco_temperature"
+OFFICE_USER_MODE_MIN = "number.office_user_mode_minimum_temperature"
+OFFICE_USER_MODE_MAX = "number.office_user_mode_maximum_temperature"
 
 
 @pytest.fixture(autouse=True)
@@ -122,8 +126,65 @@ async def test_set_preset_temperature_failure(
     )
 
     with pytest.raises(
-        HomeAssistantError, match="Failed to set the preset temperature of office"
+        HomeAssistantError, match="Failed to change a setting of office"
     ):
         await _set_value(hass, OFFICE_COMFORT, 22.5)
 
     assert float(hass.states.get(OFFICE_COMFORT).state) == 21
+
+
+@pytest.mark.parametrize(
+    ("entity_id", "setting", "value"),
+    [
+        pytest.param(OFFICE_USER_MODE_MIN, "um_min_temp", 14.5, id="min"),
+        pytest.param(OFFICE_USER_MODE_MAX, "um_max_temp", 25, id="max"),
+    ],
+)
+async def test_set_user_mode_limit(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    mock_rointe_api: MagicMock,
+    entity_id: str,
+    setting: str,
+    value: float,
+) -> None:
+    """Setting a user mode limit sends it and shows the new value."""
+    await setup_integration(hass, mock_config_entry)
+
+    await _set_value(hass, entity_id, value)
+
+    mock_rointe_api.set_device_setting.assert_called_once_with(ANY, setting, value)
+    assert float(hass.states.get(entity_id).state) == value
+
+
+@pytest.mark.usefixtures("mock_rointe_api")
+@pytest.mark.parametrize(
+    ("user_mode", "um_min_temp", "um_max_temp", "comfort_limits", "eco_limits"),
+    [
+        pytest.param(False, 17, 23, (19, 30), (7.5, 18.5), id="user_mode_off"),
+        pytest.param(True, 17, 23, (19, 23), (17, 18.5), id="user_mode_on"),
+        pytest.param(True, 18.5, 30, (19, 30), (18.5, 18.5), id="narrow_eco"),
+        pytest.param(True, 7, 19, (19, 19), (7.5, 18.5), id="narrow_comfort"),
+    ],
+)
+async def test_preset_limits_follow_user_mode(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    device_data: dict[str, dict[str, Any]],
+    user_mode: bool,
+    um_min_temp: float,
+    um_max_temp: float,
+    comfort_limits: tuple[float, float],
+    eco_limits: tuple[float, float],
+) -> None:
+    """While user mode is on, comfort and eco stay within its range."""
+    device_data["device-2"]["data"].update(
+        {"user_mode": user_mode, "um_min_temp": um_min_temp, "um_max_temp": um_max_temp}
+    )
+    with patch("custom_components.rointe.PLATFORMS", [Platform.NUMBER]):
+        await setup_integration(hass, mock_config_entry)
+
+    comfort = hass.states.get(OFFICE_COMFORT).attributes
+    eco = hass.states.get(OFFICE_ECO).attributes
+    assert (comfort[ATTR_MIN], comfort[ATTR_MAX]) == comfort_limits
+    assert (eco[ATTR_MIN], eco[ATTR_MAX]) == eco_limits

@@ -1,6 +1,7 @@
 {
   "data": {
     "backlight": 1,
+    "status_warming": 1,
     "backlight_on": 1,
     "color": "#ffa600",
     "comfort": 21,

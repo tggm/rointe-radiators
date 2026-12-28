@@ -4,6 +4,46 @@
       "radiator": {
         "default": "mdi:radiator"
       }
+    },
+    "number": {
+      "user_mode_min_temperature": {
+        "default": "mdi:thermometer-chevron-down"
+      },
+      "user_mode_max_temperature": {
+        "default": "mdi:thermometer-chevron-up"
+      }
+    },
+    "switch": {
+      "panel_lock": {
+        "default": "mdi:lock-open-variant",
+        "state": {
+          "on": "mdi:lock"
+        }
+      },
+      "remote_panel_lock": {
+        "default": "mdi:lock-open-variant-outline",
+        "state": {
+          "on": "mdi:lock-outline"
+        }
+      },
+      "anti_frost": {
+        "default": "mdi:snowflake-off",
+        "state": {
+          "on": "mdi:snowflake"
+        }
+      },
+      "user_mode": {
+        "default": "mdi:account-lock-open",
+        "state": {
+          "on": "mdi:account-lock"
+        }
+      },
+      "open_window_detection": {
+        "default": "mdi:window-closed-variant",
+        "state": {
+          "on": "mdi:window-open-variant"
+        }
+      }
     }
   }
 }

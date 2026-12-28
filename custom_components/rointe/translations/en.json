@@ -1,21 +1,12 @@
 {
     "config": {
-        "abort": {
-            "already_configured": "Device is already configured",
-            "no_installations": "No Rointe installations found for this account."
-        },
-        "error": {
-            "account_not_found": "No Rointe Connect account uses this email. If your account was migrated to Rointe Nexa, it is not supported by this integration.",
-            "invalid_auth": "Invalid email or password. Only Rointe Connect accounts are supported: Rointe Nexa accounts don't work with this integration.",
-            "unable_get_installations": "An error occurred while retrieving installations"
-        },
         "step": {
             "user": {
                 "title": "Fill in your Rointe Connect information",
                 "description": "Use the email and password of your Rointe Connect app. Rointe Nexa accounts are not supported.",
                 "data": {
-                    "rointe_password": "Password",
-                    "rointe_username": "Email"
+                    "rointe_username": "Email",
+                    "rointe_password": "Password"
                 }
             },
             "installation": {
@@ -24,9 +15,23 @@
                     "rointe_installation": "Installation"
                 }
             }
+        },
+        "error": {
+            "account_not_found": "No Rointe Connect account uses this email. If your account was migrated to Rointe Nexa, it is not supported by this integration.",
+            "invalid_auth": "Invalid email or password. Only Rointe Connect accounts are supported: Rointe Nexa accounts don't work with this integration.",
+            "unable_get_installations": "An error occurred while retrieving installations"
+        },
+        "abort": {
+            "already_configured": "Device is already configured",
+            "no_installations": "No Rointe installations found for this account."
         }
     },
     "entity": {
+        "binary_sensor": {
+            "open_window": {
+                "name": "Open window"
+            }
+        },
         "climate": {
             "radiator": {
                 "state_attributes": {
@@ -38,6 +43,20 @@
                 }
             }
         },
+        "number": {
+            "comfort_temperature": {
+                "name": "Comfort temperature"
+            },
+            "eco_temperature": {
+                "name": "Eco temperature"
+            },
+            "user_mode_min_temperature": {
+                "name": "User mode minimum temperature"
+            },
+            "user_mode_max_temperature": {
+                "name": "User mode maximum temperature"
+            }
+        },
         "sensor": {
             "current_temperature": {
                 "name": "Current temperature"
@@ -47,7 +66,37 @@
             },
             "effective_power": {
                 "name": "Average power (last hour)"
+            },
+            "heating_element": {
+                "name": "Heating element",
+                "state": {
+                    "idle": "Idle",
+                    "full_power": "Full power",
+                    "fuzzy_logic": "Fuzzy Logic"
+                }
             }
+        },
+        "switch": {
+            "panel_lock": {
+                "name": "Panel lock"
+            },
+            "remote_panel_lock": {
+                "name": "Remote panel lock"
+            },
+            "anti_frost": {
+                "name": "Anti-frost"
+            },
+            "user_mode": {
+                "name": "User mode"
+            },
+            "open_window_detection": {
+                "name": "Open window detection"
+            }
+        }
+    },
+    "exceptions": {
+        "set_setting_failed": {
+            "message": "Failed to change a setting of {name}"
         }
     }
 }

@@ -23,6 +23,33 @@ from .const import (
 )
 
 
+def get_device_unique_id(device: RointeDevice) -> str:
+    """Return the device's serial number, or its API ID if it has none.
+
+    Rointe Connect and Rointe Nexa use different API IDs for the same device.
+    """
+    return device.serialnumber or device.id
+
+
+# Fields set_device_user_mode sends, and their device attributes.
+USER_MODE_ATTRIBUTES = {
+    "user_mode": "user_mode",
+    "um_min_temp": "um_min_temp",
+    "um_max_temp": "um_max_temp",
+    "temp": "temp",
+    "eco": "eco_temp",
+    "comfort": "comfort_temp",
+}
+
+
+def has_user_mode(device: RointeDevice) -> bool:
+    """Return True if the device reports user mode and its limits.
+
+    rointesdk reads missing user mode limits as 0.
+    """
+    return device.user_mode_supported() and device.um_max_temp > 0
+
+
 class RointeDeviceManager:
     """Device Manager."""
 
@@ -310,6 +337,69 @@ class RointeDeviceManager:
 
             device.power = True
             device.mode = RointeOperationMode.AUTO.value
+
+        return True
+
+    async def set_preset_temp(
+        self, device: RointeDevice, preset: RointePreset, temp: float
+    ) -> bool:
+        """Set the comfort or eco temperature."""
+
+        result: ApiResponse = await self.hass.async_add_executor_job(
+            self.rointe_api.set_device_preset_temp, device, preset, temp
+        )
+
+        if not result.success:
+            LOGGER.debug("set_preset_temp failed: %s", result.error_message)
+            return False
+
+        # Same rule as the SDK: a radiator running the preset gets the new target.
+        if device.power and device.preset == preset:
+            device.temp = temp
+
+        if preset == RointePreset.COMFORT:
+            device.comfort_temp = temp
+        else:
+            device.eco_temp = temp
+
+        return True
+
+    async def set_setting(
+        self, device: RointeDevice, setting: str, value: bool | float
+    ) -> bool:
+        """Change a setting, named as its device attribute and API field."""
+
+        result: ApiResponse = await self.hass.async_add_executor_job(
+            self.rointe_api.set_device_setting, device, setting, value
+        )
+
+        if not result.success:
+            LOGGER.debug("set_setting %s failed: %s", setting, result.error_message)
+            return False
+
+        setattr(device, setting, value)
+        return True
+
+    async def set_user_mode(
+        self,
+        device: RointeDevice,
+        enabled: bool,
+        min_temp: float | None = None,
+        max_temp: float | None = None,
+    ) -> bool:
+        """Turn user mode on or off, optionally with new limits."""
+
+        result: ApiResponse = await self.hass.async_add_executor_job(
+            self.rointe_api.set_device_user_mode, device, enabled, min_temp, max_temp
+        )
+
+        if not result.success:
+            LOGGER.debug("set_user_mode failed: %s", result.error_message)
+            return False
+
+        # The SDK moved the target, eco and comfort into the user mode range.
+        for field, value in result.data.items():
+            setattr(device, USER_MODE_ATTRIBUTES[field], value)
 
         return True
 

@@ -601,3 +601,19 @@ async def test_command_failure(
     state = hass.states.get(OFFICE)
     assert state.state == previous.state
     assert state.attributes == previous.attributes
+
+
+@pytest.mark.usefixtures("mock_rointe_api")
+async def test_target_within_user_mode_range(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    device_data: dict[str, dict[str, Any]],
+) -> None:
+    """A stored target outside the user mode range shows the radiator's limit."""
+    device_data["device-2"]["data"].update(
+        {"temp": 25, "user_mode": True, "um_min_temp": 14, "um_max_temp": 19}
+    )
+
+    await setup_integration(hass, mock_config_entry)
+
+    assert hass.states.get(OFFICE).attributes[ATTR_TEMPERATURE] == 19

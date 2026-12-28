@@ -21,6 +21,7 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .const import LOGGER, RointeCommand, RointeOperationMode, RointePreset
 from .coordinator import RointeConfigEntry, RointeDataUpdateCoordinator
+from .device_manager import get_device_unique_id
 from .entity import RointeRadiatorEntity
 
 AVAILABLE_HVAC_MODES: list[HVACMode] = [HVACMode.OFF, HVACMode.HEAT, HVACMode.AUTO]
@@ -79,11 +80,27 @@ class RointeHaClimate(RointeRadiatorEntity, ClimateEntity):
     ) -> None:
         """Init the Climate entity."""
 
-        super().__init__(coordinator, radiator, unique_id=radiator.id)
+        super().__init__(
+            coordinator, radiator, unique_id=get_device_unique_id(radiator)
+        )
 
     @property
     def native_target_temperature(self) -> float | None:
-        """Return the current temperature or None if the device is off."""
+        """Return the target temperature, or None if the device is off."""
+        target = self._stored_target_temperature()
+        if (
+            target is None
+            or not (self._radiator.user_mode_supported() and self._radiator.user_mode)
+            or self._radiator.preset == RointePreset.ICE
+        ):
+            return target
+
+        # In user mode the radiator limits itself, but a change made on the panel
+        # or by another app can leave the stored target outside the range.
+        return min(max(target, self.min_temp), self.max_temp)
+
+    def _stored_target_temperature(self) -> float | None:
+        """Return the target temperature stored in the cloud."""
 
         if (
             self._radiator.mode == RointeOperationMode.MANUAL

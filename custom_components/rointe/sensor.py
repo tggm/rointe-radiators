@@ -21,6 +21,7 @@ from .coordinator import (
     RointeDataUpdateCoordinator,
     RointeSensorEntityDescription,
 )
+from .device_manager import get_device_unique_id
 from .entity import RointeRadiatorEntity
 
 
@@ -47,6 +48,9 @@ def _get_effective_power(radiator) -> float | None:
 
     return None
 
+
+# status_warming values, shown on the control panel as no icon, heating and FZL.
+HEATING_ELEMENT_STATES = {0: "idle", 1: "full_power", 2: "fuzzy_logic"}
 
 SENSOR_DESCRIPTIONS = [
     # Current room temperature sensor (probe value).
@@ -81,6 +85,15 @@ SENSOR_DESCRIPTIONS = [
         value_fn=_get_effective_power,
         last_reset_fn=lambda radiator: None,
     ),
+    RointeSensorEntityDescription(
+        key="heating_element",
+        translation_key="heating_element",
+        device_class=SensorDeviceClass.ENUM,
+        options=list(HEATING_ELEMENT_STATES.values()),
+        value_fn=lambda radiator: HEATING_ELEMENT_STATES.get(radiator.status_warming),
+        last_reset_fn=lambda radiator: None,
+        exists_fn=lambda radiator: radiator.status_warming is not None,
+    ),
 ]
 
 
@@ -98,6 +111,7 @@ async def async_setup_entry(
         lambda device: [
             RointeGenericSensor(device, coordinator, description)
             for description in SENSOR_DESCRIPTIONS
+            if description.exists_fn(device)
         ],
     )
 
@@ -118,7 +132,7 @@ class RointeGenericSensor(RointeRadiatorEntity, SensorEntity):
         super().__init__(
             coordinator,
             radiator,
-            unique_id=f"{radiator.id}-{description.key}",
+            unique_id=f"{get_device_unique_id(radiator)}-{description.key}",
         )
 
         self.entity_description = description

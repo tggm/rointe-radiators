@@ -1,5 +1,26 @@
 # Changelog
 
+## V2.7.0
+
+New settings on each radiator's device page, under Configuration:
+
+- Comfort and eco temperatures, with the same limits as the Rointe app (comfort 19–30 °C, eco 7.5–18.5 °C). They are the temperatures used by auto mode and by the comfort and eco presets
+- Panel lock, which can also be unlocked on the radiator, and Remote panel lock, which can only be unlocked from the app or Home Assistant. Neither stops Home Assistant from controlling the radiator
+- Anti-frost and open window detection
+- User mode, which limits the temperatures that can be set, with its minimum (7–18.5 °C) and maximum (19–30 °C). Like in the app, turning it on moves the target, comfort and eco temperatures into its range
+
+New sensors:
+
+- Heating element: what the radiator's display shows, Idle, Full power, or Fuzzy Logic (FZL, keeping the reached temperature with short heating cycles)
+- Open window: on while the radiator detects an open window
+
+Other changes:
+
+- Translations in German, Italian, Portuguese, Spanish and British English
+- The serial number is shown on the device page, and radiators are identified by it, in preparation for Rointe Nexa support. Existing entities keep their entity IDs, history and settings
+- Diagnostics no longer include the user mode PIN
+- Updated rointe-sdk to 1.8.0
+
 ## V2.6.1
 
 - A radiator turned off while in auto mode now shows the action "Off" instead of "Idle". "Idle" is only shown while it waits for the next schedule slot

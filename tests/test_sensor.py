@@ -1,6 +1,7 @@
 """Tests for the Rointe sensor platform."""
 
 from collections.abc import Generator
+from typing import Any
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -32,6 +33,8 @@ from . import setup_integration
 BEDROOM_TEMPERATURE = "sensor.bedroom_current_temperature"
 BEDROOM_ENERGY = "sensor.bedroom_energy_consumption"
 BEDROOM_POWER = "sensor.bedroom_average_power_last_hour"
+OFFICE_HEATING_ELEMENT = "sensor.office_heating_element"
+OFFICE_TEMPERATURE = "sensor.office_current_temperature"
 
 
 @pytest.fixture(autouse=True)
@@ -130,3 +133,43 @@ async def test_energy_sensors_without_energy_stats(
     assert ATTR_LAST_RESET not in energy_state.attributes
     assert hass.states.get(BEDROOM_POWER).state == STATE_UNKNOWN
     assert hass.states.get(BEDROOM_TEMPERATURE).state == "21.5"
+
+
+@pytest.mark.parametrize(
+    ("status_warming", "state"),
+    [
+        pytest.param(0, "idle", id="idle"),
+        pytest.param(1, "full_power", id="full_power"),
+        pytest.param(2, "fuzzy_logic", id="fuzzy_logic"),
+        pytest.param(7, STATE_UNKNOWN, id="unknown_value"),
+    ],
+)
+@pytest.mark.usefixtures("mock_rointe_api")
+async def test_heating_element_sensor(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    device_data: dict[str, dict[str, Any]],
+    status_warming: int,
+    state: str,
+) -> None:
+    """The heating element sensor shows the radiator's status_warming."""
+    device_data["device-2"]["data"]["status_warming"] = status_warming
+
+    await setup_integration(hass, mock_config_entry)
+
+    assert hass.states.get(OFFICE_HEATING_ELEMENT).state == state
+
+
+@pytest.mark.usefixtures("mock_rointe_api")
+async def test_no_heating_element_sensor(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    device_data: dict[str, dict[str, Any]],
+) -> None:
+    """Radiators that don't report status_warming get no heating element sensor."""
+    del device_data["device-2"]["data"]["status_warming"]
+
+    await setup_integration(hass, mock_config_entry)
+
+    assert hass.states.get(OFFICE_HEATING_ELEMENT) is None
+    assert hass.states.get(OFFICE_TEMPERATURE) is not None

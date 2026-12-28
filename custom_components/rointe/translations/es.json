@@ -1,0 +1,102 @@
+{
+    "config": {
+        "step": {
+            "user": {
+                "title": "Introduce los datos de tu cuenta Rointe Connect",
+                "description": "Usa el correo electrónico y la contraseña de la app Rointe Connect. Las cuentas Rointe Nexa no son compatibles.",
+                "data": {
+                    "rointe_username": "Correo electrónico",
+                    "rointe_password": "Contraseña"
+                }
+            },
+            "installation": {
+                "title": "Selecciona la instalación",
+                "data": {
+                    "rointe_installation": "Instalación"
+                }
+            }
+        },
+        "error": {
+            "account_not_found": "Ninguna cuenta Rointe Connect usa este correo electrónico. Si tu cuenta se migró a Rointe Nexa, esta integración no es compatible con ella.",
+            "invalid_auth": "Correo electrónico o contraseña no válidos. Solo se admiten cuentas Rointe Connect: las cuentas Rointe Nexa no funcionan con esta integración.",
+            "unable_get_installations": "Se ha producido un error al obtener las instalaciones"
+        },
+        "abort": {
+            "already_configured": "El dispositivo ya está configurado",
+            "no_installations": "No se han encontrado instalaciones Rointe en esta cuenta."
+        }
+    },
+    "entity": {
+        "binary_sensor": {
+            "open_window": {
+                "name": "Ventana abierta"
+            }
+        },
+        "climate": {
+            "radiator": {
+                "state_attributes": {
+                    "preset_mode": {
+                        "state": {
+                            "ice": "Antihielo"
+                        }
+                    }
+                }
+            }
+        },
+        "number": {
+            "comfort_temperature": {
+                "name": "Temperatura confort"
+            },
+            "eco_temperature": {
+                "name": "Temperatura eco"
+            },
+            "user_mode_min_temperature": {
+                "name": "Temperatura mínima del modo usuario"
+            },
+            "user_mode_max_temperature": {
+                "name": "Temperatura máxima del modo usuario"
+            }
+        },
+        "sensor": {
+            "current_temperature": {
+                "name": "Temperatura actual"
+            },
+            "energy_consumption": {
+                "name": "Consumo de energía"
+            },
+            "effective_power": {
+                "name": "Potencia media (última hora)"
+            },
+            "heating_element": {
+                "name": "Resistencia",
+                "state": {
+                    "idle": "Inactiva",
+                    "full_power": "Potencia máxima",
+                    "fuzzy_logic": "Fuzzy Logic"
+                }
+            }
+        },
+        "switch": {
+            "panel_lock": {
+                "name": "Bloqueo del panel"
+            },
+            "remote_panel_lock": {
+                "name": "Bloqueo remoto del panel"
+            },
+            "anti_frost": {
+                "name": "Antihielo"
+            },
+            "user_mode": {
+                "name": "Modo usuario"
+            },
+            "open_window_detection": {
+                "name": "Detección de ventana abierta"
+            }
+        }
+    },
+    "exceptions": {
+        "set_setting_failed": {
+            "message": "No se ha podido cambiar un ajuste de {name}"
+        }
+    }
+}

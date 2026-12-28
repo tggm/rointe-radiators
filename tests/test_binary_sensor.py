@@ -8,7 +8,7 @@ import pytest
 from pytest_homeassistant.common import MockConfigEntry, snapshot_platform
 from syrupy.assertion import SnapshotAssertion
 
-from homeassistant.const import STATE_OFF, Platform
+from homeassistant.const import STATE_OFF, STATE_ON, Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 
@@ -36,15 +36,29 @@ async def test_binary_sensors(
     assert hass.states.get("binary_sensor.office_open_window") is None
 
 
+@pytest.mark.parametrize(
+    ("detection", "status", "state"),
+    [
+        pytest.param(True, True, STATE_ON, id="open"),
+        pytest.param(True, False, STATE_OFF, id="closed"),
+        pytest.param(False, True, STATE_OFF, id="old_status_detection_off"),
+        pytest.param(False, False, STATE_OFF, id="detection_off"),
+    ],
+)
 @pytest.mark.usefixtures("mock_rointe_api")
-async def test_window_closed(
+async def test_open_window(
     hass: HomeAssistant,
     mock_config_entry: MockConfigEntry,
     device_data: dict[str, dict[str, Any]],
+    detection: bool,
+    status: bool,
+    state: str,
 ) -> None:
-    """No open window is detected."""
-    device_data["device-1"]["data"]["windows_open_status"] = False
+    """An open window only shows while open window detection is on."""
+    device_data["device-1"]["data"].update(
+        {"windows_open_mode": detection, "windows_open_status": status}
+    )
 
     await setup_integration(hass, mock_config_entry)
 
-    assert hass.states.get("binary_sensor.bedroom_open_window").state == STATE_OFF
+    assert hass.states.get("binary_sensor.bedroom_open_window").state == state

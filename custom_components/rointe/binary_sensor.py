@@ -25,6 +25,7 @@ class RointeBinarySensorEntityDescription(BinarySensorEntityDescription):
     """Describe a Rointe binary sensor."""
 
     value_fn: Callable[[RointeDevice], bool | None]
+    exists_fn: Callable[[RointeDevice], bool]
 
 
 BINARY_SENSOR_DESCRIPTIONS = [
@@ -32,7 +33,11 @@ BINARY_SENSOR_DESCRIPTIONS = [
         key="open_window",
         translation_key="open_window",
         device_class=BinarySensorDeviceClass.WINDOW,
-        value_fn=lambda radiator: radiator.windows_open_status,
+        # The radiator doesn't reset the status when detection is turned off.
+        value_fn=lambda radiator: bool(
+            radiator.windows_open_mode and radiator.windows_open_status
+        ),
+        exists_fn=lambda radiator: radiator.windows_open_status is not None,
     ),
 ]
 
@@ -51,7 +56,7 @@ async def async_setup_entry(
         lambda device: [
             RointeBinarySensor(device, coordinator, description)
             for description in BINARY_SENSOR_DESCRIPTIONS
-            if description.value_fn(device) is not None
+            if description.exists_fn(device)
         ],
     )
 

@@ -1,5 +1,9 @@
 # Changelog
 
+## V2.7.1
+
+- The "Open window" sensor is only on while open window detection is on. Radiators can keep reporting an old open window after detection is turned off
+
 ## V2.7.0 (2026-12-28)
 
 New settings on each radiator's device page, under Configuration:

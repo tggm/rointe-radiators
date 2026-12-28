@@ -4,6 +4,8 @@
 
 - Radiators are now identified by their serial number instead of Rointe Connect's internal ID, in preparation for Rointe Nexa support. Existing entities are migrated automatically and keep their entity IDs, history and settings
 - The radiator's serial number is shown on its device page
+- Added the comfort and eco temperatures of each radiator as settings (on the device page, under Configuration), with the same limits as the Rointe app: comfort 19–30 °C, eco 7.5–18.5 °C. A radiator heating at that preset switches to the new temperature right away
+- Updated rointe-sdk to 1.8.0
 - Going back to an older version after this update creates duplicate entities: restore a backup instead
 
 ## V2.6.1

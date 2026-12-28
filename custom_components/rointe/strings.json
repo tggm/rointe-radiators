@@ -38,6 +38,14 @@
         }
       }
     },
+    "number": {
+      "comfort_temperature": {
+        "name": "Comfort temperature"
+      },
+      "eco_temperature": {
+        "name": "Eco temperature"
+      }
+    },
     "sensor": {
       "current_temperature": {
         "name": "Current temperature"
@@ -48,6 +56,11 @@
       "effective_power": {
         "name": "Average power (last hour)"
       }
+    }
+  },
+  "exceptions": {
+    "set_preset_temperature_failed": {
+      "message": "Failed to set the preset temperature of {name}"
     }
   }
 }

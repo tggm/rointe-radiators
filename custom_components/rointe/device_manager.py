@@ -321,6 +321,30 @@ class RointeDeviceManager:
 
         return True
 
+    async def set_preset_temp(
+        self, device: RointeDevice, preset: RointePreset, temp: float
+    ) -> bool:
+        """Set the comfort or eco temperature."""
+
+        result: ApiResponse = await self.hass.async_add_executor_job(
+            self.rointe_api.set_device_preset_temp, device, preset, temp
+        )
+
+        if not result.success:
+            LOGGER.debug("set_preset_temp failed: %s", result.error_message)
+            return False
+
+        # Same rule as the SDK: a radiator running the preset gets the new target.
+        if device.power and device.preset == preset:
+            device.temp = temp
+
+        if preset == RointePreset.COMFORT:
+            device.comfort_temp = temp
+        else:
+            device.eco_temp = temp
+
+        return True
+
     async def _set_device_preset(self, device: RointeDevice, preset: str) -> bool:
         """Set device preset mode."""
 

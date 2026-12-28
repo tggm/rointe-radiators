@@ -53,6 +53,8 @@
             'um_min_temp': 17,
             'um_password': '**REDACTED**',
             'user_mode': False,
+            'windows_open_mode': False,
+            'windows_open_status': True,
           }),
           'firmware': dict({
             'firmware_collective_device': 'end_user',
@@ -181,6 +183,8 @@
             'um_min_temp': 17,
             'um_password': '**REDACTED**',
             'user_mode': False,
+            'windows_open_mode': False,
+            'windows_open_status': True,
           }),
           'firmware': dict({
             'firmware_collective_device': 'end_user',

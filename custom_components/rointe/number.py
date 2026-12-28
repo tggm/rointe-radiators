@@ -19,7 +19,7 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .const import DOMAIN, RointePreset
 from .coordinator import RointeConfigEntry, RointeDataUpdateCoordinator
-from .device_manager import RointeDeviceManager, get_device_unique_id
+from .device_manager import RointeDeviceManager, get_device_unique_id, has_user_mode
 from .entity import RointeRadiatorEntity
 
 # The same limits as the Rointe app.
@@ -48,6 +48,8 @@ class RointeNumberEntityDescription(NumberEntityDescription):
     limits_fn: Callable[[RointeDevice], tuple[float, float]]
     set_fn: Callable[[RointeDeviceManager, RointeDevice, float], Awaitable[bool]]
     exists_fn: Callable[[RointeDevice], bool] = lambda radiator: True
+    # The radiator moves eco and the target into the new user mode range.
+    refresh_after_sync: bool = False
 
 
 NUMBER_DESCRIPTIONS = [
@@ -77,7 +79,8 @@ NUMBER_DESCRIPTIONS = [
         set_fn=lambda manager, radiator, value: manager.set_setting(
             radiator, "um_min_temp", value
         ),
-        exists_fn=lambda radiator: radiator.user_mode_supported(),
+        exists_fn=has_user_mode,
+        refresh_after_sync=True,
     ),
     RointeNumberEntityDescription(
         key="user_mode_max_temperature",
@@ -87,7 +90,8 @@ NUMBER_DESCRIPTIONS = [
         set_fn=lambda manager, radiator, value: manager.set_setting(
             radiator, "um_max_temp", value
         ),
-        exists_fn=lambda radiator: radiator.user_mode_supported(),
+        exists_fn=has_user_mode,
+        refresh_after_sync=True,
     ),
 ]
 
@@ -163,3 +167,5 @@ class RointeTemperatureSetting(RointeRadiatorEntity, NumberEntity):
 
         # Other entities of the radiator, like its climate target, change too.
         self.coordinator.async_update_listeners()
+        if self.entity_description.refresh_after_sync:
+            self.async_refresh_after_device_sync()

@@ -8,6 +8,8 @@
 - Added the control panel locks as settings: "Panel lock", which can also be unlocked on the panel, and "Remote panel lock", which can only be unlocked from the app or Home Assistant. Neither stops Home Assistant from controlling the radiator
 - Added "Anti-frost" and "User mode" settings, and the user mode's minimum (7–18.5 °C) and maximum (19–30 °C) temperatures. While user mode is on, the comfort and eco temperatures stay within its range
 - Added a "Heating element" sensor showing what the control panel shows: Idle, Full power, or Fuzzy Logic (FZL), when the radiator keeps the reached temperature with short heating cycles
+- Added an "Open window detection" setting and an "Open window" sensor, which is on while the radiator detects an open window
+- After changing user mode or its limits, the radiator is read again a few seconds later, since it moves the eco and target temperatures into the new range
 - Translations in German, Italian, Portuguese, Spanish and British English
 - Diagnostics no longer include the PIN of the control panel's user mode
 - Updated rointe-sdk to 1.8.0

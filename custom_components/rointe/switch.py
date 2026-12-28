@@ -16,7 +16,7 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .const import DOMAIN
 from .coordinator import RointeConfigEntry, RointeDataUpdateCoordinator
-from .device_manager import get_device_unique_id
+from .device_manager import get_device_unique_id, has_user_mode
 from .entity import RointeRadiatorEntity
 
 
@@ -26,6 +26,8 @@ class RointeSwitchEntityDescription(SwitchEntityDescription):
 
     setting: str
     exists_fn: Callable[[RointeDevice], bool]
+    # The radiator moves eco and the target into the user mode range.
+    refresh_after_sync: bool = False
 
 
 SWITCH_DESCRIPTIONS = [
@@ -53,7 +55,14 @@ SWITCH_DESCRIPTIONS = [
         key="user_mode",
         translation_key="user_mode",
         setting="user_mode",
-        exists_fn=lambda radiator: radiator.user_mode_supported(),
+        exists_fn=has_user_mode,
+        refresh_after_sync=True,
+    ),
+    RointeSwitchEntityDescription(
+        key="open_window_detection",
+        translation_key="open_window_detection",
+        setting="windows_open_mode",
+        exists_fn=lambda radiator: radiator.windows_open_mode is not None,
     ),
 ]
 
@@ -124,3 +133,5 @@ class RointeSettingSwitch(RointeRadiatorEntity, SwitchEntity):
 
         # User mode changes the limits of the climate and number entities.
         self.coordinator.async_update_listeners()
+        if self.entity_description.refresh_after_sync:
+            self.async_refresh_after_device_sync()

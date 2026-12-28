@@ -1,0 +1,50 @@
+"""Tests for the Rointe binary sensor platform."""
+
+from collections.abc import Generator
+from typing import Any
+from unittest.mock import patch
+
+import pytest
+from pytest_homeassistant.common import MockConfigEntry, snapshot_platform
+from syrupy.assertion import SnapshotAssertion
+
+from homeassistant.const import STATE_OFF, Platform
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers import entity_registry as er
+
+from . import setup_integration
+
+
+@pytest.fixture(autouse=True)
+def binary_sensor_only() -> Generator[None]:
+    """Only set up the binary sensor platform."""
+    with patch("custom_components.rointe.PLATFORMS", [Platform.BINARY_SENSOR]):
+        yield
+
+
+@pytest.mark.usefixtures("mock_rointe_api")
+async def test_binary_sensors(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    entity_registry: er.EntityRegistry,
+    snapshot: SnapshotAssertion,
+) -> None:
+    """Test the binary sensors, only for radiators that report the field."""
+    await setup_integration(hass, mock_config_entry)
+
+    await snapshot_platform(hass, entity_registry, snapshot, mock_config_entry.entry_id)
+    assert hass.states.get("binary_sensor.office_open_window") is None
+
+
+@pytest.mark.usefixtures("mock_rointe_api")
+async def test_window_closed(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    device_data: dict[str, dict[str, Any]],
+) -> None:
+    """No open window is detected."""
+    device_data["device-1"]["data"]["windows_open_status"] = False
+
+    await setup_integration(hass, mock_config_entry)
+
+    assert hass.states.get("binary_sensor.bedroom_open_window").state == STATE_OFF

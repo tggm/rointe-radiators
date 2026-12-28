@@ -31,6 +31,14 @@ def get_device_unique_id(device: RointeDevice) -> str:
     return device.serialnumber or device.id
 
 
+def has_user_mode(device: RointeDevice) -> bool:
+    """Return True if the device reports user mode and its limits.
+
+    rointesdk reads missing user mode limits as 0.
+    """
+    return device.user_mode_supported() and device.um_max_temp > 0
+
+
 class RointeDeviceManager:
     """Device Manager."""
 

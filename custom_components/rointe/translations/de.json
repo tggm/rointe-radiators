@@ -27,6 +27,11 @@
         }
     },
     "entity": {
+        "binary_sensor": {
+            "open_window": {
+                "name": "Offenes Fenster"
+            }
+        },
         "climate": {
             "radiator": {
                 "state_attributes": {
@@ -83,6 +88,9 @@
             },
             "user_mode": {
                 "name": "Benutzermodus"
+            },
+            "open_window_detection": {
+                "name": "Fenster-offen-Erkennung"
             }
         }
     },

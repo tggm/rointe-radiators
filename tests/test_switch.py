@@ -1,13 +1,21 @@
 """Tests for the Rointe switch platform."""
 
 from collections.abc import Generator
+from datetime import timedelta
+from typing import Any
 from unittest.mock import ANY, MagicMock, patch
 
+from freezegun.api import FrozenDateTimeFactory
 import pytest
-from pytest_homeassistant.common import MockConfigEntry, snapshot_platform
+from pytest_homeassistant.common import (
+    MockConfigEntry,
+    async_fire_time_changed,
+    snapshot_platform,
+)
 from rointesdk.rointe_api import ApiResponse
 from syrupy.assertion import SnapshotAssertion
 
+from custom_components.rointe.entity import DEVICE_SYNC_DELAY
 from homeassistant.components.climate import ATTR_MAX_TEMP, ATTR_MIN_TEMP
 from homeassistant.components.switch import (
     DOMAIN as SWITCH_DOMAIN,
@@ -91,6 +99,14 @@ async def test_no_panel_locks(
             id="anti_frost_on",
         ),
         pytest.param(
+            "switch.bedroom_open_window_detection",
+            "windows_open_mode",
+            SERVICE_TURN_ON,
+            True,
+            STATE_ON,
+            id="open_window_detection_on",
+        ),
+        pytest.param(
             BEDROOM_USER_MODE,
             "user_mode",
             SERVICE_TURN_ON,
@@ -160,3 +176,70 @@ async def test_set_setting_failure(
         )
 
     assert hass.states.get(BEDROOM_PANEL_LOCK).state == STATE_OFF
+
+
+async def test_user_mode_refreshes_after_device_sync(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    mock_rointe_api: MagicMock,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Radiators are read again once the radiator applied user mode."""
+    await setup_integration(hass, mock_config_entry)
+    await hass.services.async_call(
+        SWITCH_DOMAIN,
+        SERVICE_TURN_ON,
+        {ATTR_ENTITY_ID: BEDROOM_USER_MODE},
+        blocking=True,
+    )
+    calls = mock_rointe_api.get_installation_devices.call_count
+
+    freezer.tick(timedelta(seconds=DEVICE_SYNC_DELAY))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+
+    assert mock_rointe_api.get_installation_devices.call_count == calls + 1
+
+
+async def test_lock_does_not_refresh(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    mock_rointe_api: MagicMock,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Settings the radiator doesn't adjust anything for are not read again."""
+    await setup_integration(hass, mock_config_entry)
+    await hass.services.async_call(
+        SWITCH_DOMAIN,
+        SERVICE_TURN_ON,
+        {ATTR_ENTITY_ID: BEDROOM_PANEL_LOCK},
+        blocking=True,
+    )
+    calls = mock_rointe_api.get_installation_devices.call_count
+
+    freezer.tick(timedelta(seconds=DEVICE_SYNC_DELAY))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+
+    assert mock_rointe_api.get_installation_devices.call_count == calls
+
+
+@pytest.mark.usefixtures("mock_rointe_api")
+async def test_no_user_mode_fields(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    device_data: dict[str, dict[str, Any]],
+) -> None:
+    """A v2 radiator without user mode fields gets no user mode entities."""
+    for field in ("user_mode", "um_min_temp", "um_max_temp"):
+        del device_data["device-2"]["data"][field]
+
+    with patch(
+        "custom_components.rointe.PLATFORMS", [Platform.NUMBER, Platform.SWITCH]
+    ):
+        await setup_integration(hass, mock_config_entry)
+
+    assert hass.states.get("switch.office_user_mode") is None
+    assert hass.states.get("number.office_user_mode_minimum_temperature") is None
+    assert hass.states.get("number.office_user_mode_maximum_temperature") is None
+    assert hass.states.get("number.office_comfort_temperature") is not None

@@ -9,6 +9,7 @@ LOGGER = logging.getLogger(__package__)
 
 DOMAIN = "rointe"
 PLATFORMS: list[Platform] = [
+    Platform.BINARY_SENSOR,
     Platform.CLIMATE,
     Platform.NUMBER,
     Platform.SENSOR,

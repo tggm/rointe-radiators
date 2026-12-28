@@ -37,6 +37,12 @@
         "state": {
           "on": "mdi:account-lock"
         }
+      },
+      "open_window_detection": {
+        "default": "mdi:window-closed-variant",
+        "state": {
+          "on": "mdi:window-open-variant"
+        }
       }
     }
   }

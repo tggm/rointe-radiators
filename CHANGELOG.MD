@@ -9,7 +9,8 @@
 - Added "Anti-frost" and "User mode" settings, and the user mode's minimum (7–18.5 °C) and maximum (19–30 °C) temperatures. While user mode is on, the comfort and eco temperatures stay within its range
 - Added a "Heating element" sensor showing what the control panel shows: Idle, Full power, or Fuzzy Logic (FZL), when the radiator keeps the reached temperature with short heating cycles
 - Added an "Open window detection" setting and an "Open window" sensor, which is on while the radiator detects an open window
-- After changing user mode or its limits, the radiator is read again a few seconds later, since it moves the eco and target temperatures into the new range
+- Turning user mode on, or changing its limits, also moves the target, eco and comfort temperatures into its range, as the Rointe app does. The radiator limits itself but keeps the old values in the cloud, so the climate card showed a target above the maximum
+- While user mode is on, the climate card never shows a target outside its range, even when the range was changed on the control panel
 - Translations in German, Italian, Portuguese, Spanish and British English
 - Diagnostics no longer include the PIN of the control panel's user mode
 - Updated rointe-sdk to 1.8.0

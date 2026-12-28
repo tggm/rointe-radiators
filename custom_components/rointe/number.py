@@ -48,8 +48,6 @@ class RointeNumberEntityDescription(NumberEntityDescription):
     limits_fn: Callable[[RointeDevice], tuple[float, float]]
     set_fn: Callable[[RointeDeviceManager, RointeDevice, float], Awaitable[bool]]
     exists_fn: Callable[[RointeDevice], bool] = lambda radiator: True
-    # The radiator moves eco and the target into the new user mode range.
-    refresh_after_sync: bool = False
 
 
 NUMBER_DESCRIPTIONS = [
@@ -76,22 +74,20 @@ NUMBER_DESCRIPTIONS = [
         translation_key="user_mode_min_temperature",
         value_fn=lambda radiator: radiator.um_min_temp,
         limits_fn=lambda radiator: USER_MODE_MIN_LIMITS,
-        set_fn=lambda manager, radiator, value: manager.set_setting(
-            radiator, "um_min_temp", value
+        set_fn=lambda manager, radiator, value: manager.set_user_mode(
+            radiator, radiator.user_mode, min_temp=value
         ),
         exists_fn=has_user_mode,
-        refresh_after_sync=True,
     ),
     RointeNumberEntityDescription(
         key="user_mode_max_temperature",
         translation_key="user_mode_max_temperature",
         value_fn=lambda radiator: radiator.um_max_temp,
         limits_fn=lambda radiator: USER_MODE_MAX_LIMITS,
-        set_fn=lambda manager, radiator, value: manager.set_setting(
-            radiator, "um_max_temp", value
+        set_fn=lambda manager, radiator, value: manager.set_user_mode(
+            radiator, radiator.user_mode, max_temp=value
         ),
         exists_fn=has_user_mode,
-        refresh_after_sync=True,
     ),
 ]
 
@@ -167,5 +163,3 @@ class RointeTemperatureSetting(RointeRadiatorEntity, NumberEntity):
 
         # Other entities of the radiator, like its climate target, change too.
         self.coordinator.async_update_listeners()
-        if self.entity_description.refresh_after_sync:
-            self.async_refresh_after_device_sync()

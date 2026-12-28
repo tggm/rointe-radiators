@@ -134,10 +134,10 @@ async def test_set_preset_temperature_failure(
 
 
 @pytest.mark.parametrize(
-    ("entity_id", "setting", "value"),
+    ("entity_id", "limits", "value"),
     [
-        pytest.param(OFFICE_USER_MODE_MIN, "um_min_temp", 14.5, id="min"),
-        pytest.param(OFFICE_USER_MODE_MAX, "um_max_temp", 25, id="max"),
+        pytest.param(OFFICE_USER_MODE_MIN, (14.5, None), 14.5, id="min"),
+        pytest.param(OFFICE_USER_MODE_MAX, (None, 25), 25, id="max"),
     ],
 )
 async def test_set_user_mode_limit(
@@ -145,7 +145,7 @@ async def test_set_user_mode_limit(
     mock_config_entry: MockConfigEntry,
     mock_rointe_api: MagicMock,
     entity_id: str,
-    setting: str,
+    limits: tuple[float | None, float | None],
     value: float,
 ) -> None:
     """Setting a user mode limit sends it and shows the new value."""
@@ -153,7 +153,7 @@ async def test_set_user_mode_limit(
 
     await _set_value(hass, entity_id, value)
 
-    mock_rointe_api.set_device_setting.assert_called_once_with(ANY, setting, value)
+    mock_rointe_api.set_device_user_mode.assert_called_once_with(ANY, False, *limits)
     assert float(hass.states.get(entity_id).state) == value
 
 

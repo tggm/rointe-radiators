@@ -2,6 +2,7 @@
 
 from collections.abc import Generator
 from datetime import datetime
+from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -21,6 +22,19 @@ PASSWORD = "test-password"
 INSTALLATION_ID = "install-home"
 INSTALLATION_NAME = "Home"
 DEVICE_IDS = ["device-1", "device-2"]
+
+
+def _user_mode_response(
+    device: Any,
+    enabled: bool,
+    min_temp: float | None = None,
+    max_temp: float | None = None,
+) -> ApiResponse:
+    """Answer set_device_user_mode like the SDK, for values already in range."""
+    fields = {"user_mode": enabled, "um_min_temp": min_temp, "um_max_temp": max_temp}
+    return ApiResponse(
+        True, {key: value for key, value in fields.items() if value is not None}, None
+    )
 
 
 @pytest.fixture
@@ -96,4 +110,5 @@ def mock_rointe_api(
         api.set_device_preset.return_value = ApiResponse(True, None, None)
         api.set_device_preset_temp.return_value = ApiResponse(True, None, None)
         api.set_device_setting.return_value = ApiResponse(True, None, None)
+        api.set_device_user_mode.side_effect = _user_mode_response
         yield api

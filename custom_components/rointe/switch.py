@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from typing import Any
 
@@ -16,7 +16,7 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .const import DOMAIN
 from .coordinator import RointeConfigEntry, RointeDataUpdateCoordinator
-from .device_manager import get_device_unique_id, has_user_mode
+from .device_manager import RointeDeviceManager, get_device_unique_id, has_user_mode
 from .entity import RointeRadiatorEntity
 
 
@@ -26,8 +26,10 @@ class RointeSwitchEntityDescription(SwitchEntityDescription):
 
     setting: str
     exists_fn: Callable[[RointeDevice], bool]
-    # The radiator moves eco and the target into the user mode range.
-    refresh_after_sync: bool = False
+    # Defaults to set_setting with the setting.
+    set_fn: (
+        Callable[[RointeDeviceManager, RointeDevice, bool], Awaitable[bool]] | None
+    ) = None
 
 
 SWITCH_DESCRIPTIONS = [
@@ -56,7 +58,7 @@ SWITCH_DESCRIPTIONS = [
         translation_key="user_mode",
         setting="user_mode",
         exists_fn=has_user_mode,
-        refresh_after_sync=True,
+        set_fn=lambda manager, radiator, value: manager.set_user_mode(radiator, value),
     ),
     RointeSwitchEntityDescription(
         key="open_window_detection",
@@ -122,9 +124,16 @@ class RointeSettingSwitch(RointeRadiatorEntity, SwitchEntity):
 
     async def _async_set(self, value: bool) -> None:
         """Send the setting and update the radiator's entities."""
-        if not await self.device_manager.set_setting(
-            self._radiator, self.entity_description.setting, value
-        ):
+        description = self.entity_description
+        if description.set_fn:
+            success = await description.set_fn(
+                self.device_manager, self._radiator, value
+            )
+        else:
+            success = await self.device_manager.set_setting(
+                self._radiator, description.setting, value
+            )
+        if not success:
             raise HomeAssistantError(
                 translation_domain=DOMAIN,
                 translation_key="set_setting_failed",
@@ -133,5 +142,3 @@ class RointeSettingSwitch(RointeRadiatorEntity, SwitchEntity):
 
         # User mode changes the limits of the climate and number entities.
         self.coordinator.async_update_listeners()
-        if self.entity_description.refresh_after_sync:
-            self.async_refresh_after_device_sync()

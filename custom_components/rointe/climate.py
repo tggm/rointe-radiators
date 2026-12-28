@@ -86,7 +86,21 @@ class RointeHaClimate(RointeRadiatorEntity, ClimateEntity):
 
     @property
     def native_target_temperature(self) -> float | None:
-        """Return the current temperature or None if the device is off."""
+        """Return the target temperature, or None if the device is off."""
+        target = self._stored_target_temperature()
+        if (
+            target is None
+            or not (self._radiator.user_mode_supported() and self._radiator.user_mode)
+            or self._radiator.preset == RointePreset.ICE
+        ):
+            return target
+
+        # In user mode the radiator limits itself, but a change made on the panel
+        # or by another app can leave the stored target outside the range.
+        return min(max(target, self.min_temp), self.max_temp)
+
+    def _stored_target_temperature(self) -> float | None:
+        """Return the target temperature stored in the cloud."""
 
         if (
             self._radiator.mode == RointeOperationMode.MANUAL

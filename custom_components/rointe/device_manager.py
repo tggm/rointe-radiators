@@ -31,6 +31,17 @@ def get_device_unique_id(device: RointeDevice) -> str:
     return device.serialnumber or device.id
 
 
+# Fields set_device_user_mode sends, and their device attributes.
+USER_MODE_ATTRIBUTES = {
+    "user_mode": "user_mode",
+    "um_min_temp": "um_min_temp",
+    "um_max_temp": "um_max_temp",
+    "temp": "temp",
+    "eco": "eco_temp",
+    "comfort": "comfort_temp",
+}
+
+
 def has_user_mode(device: RointeDevice) -> bool:
     """Return True if the device reports user mode and its limits.
 
@@ -367,6 +378,29 @@ class RointeDeviceManager:
             return False
 
         setattr(device, setting, value)
+        return True
+
+    async def set_user_mode(
+        self,
+        device: RointeDevice,
+        enabled: bool,
+        min_temp: float | None = None,
+        max_temp: float | None = None,
+    ) -> bool:
+        """Turn user mode on or off, optionally with new limits."""
+
+        result: ApiResponse = await self.hass.async_add_executor_job(
+            self.rointe_api.set_device_user_mode, device, enabled, min_temp, max_temp
+        )
+
+        if not result.success:
+            LOGGER.debug("set_user_mode failed: %s", result.error_message)
+            return False
+
+        # The SDK moved the target, eco and comfort into the user mode range.
+        for field, value in result.data.items():
+            setattr(device, USER_MODE_ATTRIBUTES[field], value)
+
         return True
 
     async def _set_device_preset(self, device: RointeDevice, preset: str) -> bool:

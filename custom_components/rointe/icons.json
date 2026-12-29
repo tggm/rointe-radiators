@@ -11,6 +11,22 @@
       },
       "user_mode_max_temperature": {
         "default": "mdi:thermometer-chevron-up"
+      },
+      "display_brightness": {
+        "default": "mdi:brightness-6"
+      },
+      "display_standby_brightness": {
+        "default": "mdi:brightness-4"
+      }
+    },
+    "select": {
+      "display_color": {
+        "default": "mdi:palette"
+      }
+    },
+    "sensor": {
+      "schedule_period": {
+        "default": "mdi:calendar-clock"
       }
     },
     "switch": {
@@ -39,9 +55,9 @@
         }
       },
       "open_window_detection": {
-        "default": "mdi:window-closed-variant",
+        "default": "mdi:eye-off",
         "state": {
-          "on": "mdi:window-open-variant"
+          "on": "mdi:eye"
         }
       }
     }

@@ -12,6 +12,7 @@ from homeassistant.components.binary_sensor import (
     BinarySensorEntity,
     BinarySensorEntityDescription,
 )
+from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
@@ -38,6 +39,30 @@ BINARY_SENSOR_DESCRIPTIONS = [
             radiator.windows_open_mode and radiator.windows_open_status
         ),
         exists_fn=lambda radiator: radiator.windows_open_status is not None,
+    ),
+    RointeBinarySensorEntityDescription(
+        key="heating_error",
+        translation_key="heating_error",
+        device_class=BinarySensorDeviceClass.PROBLEM,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        value_fn=lambda radiator: radiator.error_heating,
+        exists_fn=lambda radiator: radiator.error_heating is not None,
+    ),
+    RointeBinarySensorEntityDescription(
+        key="weak_wifi",
+        translation_key="weak_wifi",
+        device_class=BinarySensorDeviceClass.PROBLEM,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        value_fn=lambda radiator: radiator.error_low_wifi,
+        exists_fn=lambda radiator: radiator.error_low_wifi is not None,
+    ),
+    RointeBinarySensorEntityDescription(
+        key="temperature_probe_error",
+        translation_key="temperature_probe_error",
+        device_class=BinarySensorDeviceClass.PROBLEM,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        value_fn=lambda radiator: radiator.error_temperature_probe,
+        exists_fn=lambda radiator: radiator.error_temperature_probe is not None,
     ),
 ]
 

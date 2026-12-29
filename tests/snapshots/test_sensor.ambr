@@ -236,6 +236,70 @@
     'state': 'idle',
   })
 # ---
+# name: test_sensors[sensor.bedroom_schedule_period-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': dict({
+      <SensorEntityCapabilityAttribute.OPTIONS: 'options'>: list([
+        'comfort',
+        'eco',
+        'off',
+        'not_in_use',
+      ]),
+    }),
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('rointe', '00000000000121'), ('rointe', 'device-1')]>,
+    'disabled_by': None,
+    'domain': 'sensor',
+    'entity_category': None,
+    'entity_id': 'sensor.bedroom_schedule_period',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Schedule period',
+    'options': dict({
+    }),
+    'original_device_class': <SensorDeviceClass.ENUM: 'enum'>,
+    'original_icon': None,
+    'original_name': 'Schedule period',
+    'platform': 'rointe',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'schedule_period',
+    'unique_id': '00000000000121-schedule_period',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_sensors[sensor.bedroom_schedule_period-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'enum',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'bedroom Schedule period',
+      <SensorEntityCapabilityAttribute.OPTIONS: 'options'>: list([
+        'comfort',
+        'eco',
+        'off',
+        'not_in_use',
+      ]),
+    }),
+    'context': <ANY>,
+    'entity_id': 'sensor.bedroom_schedule_period',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'not_in_use',
+  })
+# ---
 # name: test_sensors[sensor.office_average_power_last_hour-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
@@ -471,5 +535,69 @@
     'last_reported': <ANY>,
     'last_updated': <ANY>,
     'state': 'full_power',
+  })
+# ---
+# name: test_sensors[sensor.office_schedule_period-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': dict({
+      <SensorEntityCapabilityAttribute.OPTIONS: 'options'>: list([
+        'comfort',
+        'eco',
+        'off',
+        'not_in_use',
+      ]),
+    }),
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('rointe', '00000000000122'), ('rointe', 'device-2')]>,
+    'disabled_by': None,
+    'domain': 'sensor',
+    'entity_category': None,
+    'entity_id': 'sensor.office_schedule_period',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Schedule period',
+    'options': dict({
+    }),
+    'original_device_class': <SensorDeviceClass.ENUM: 'enum'>,
+    'original_icon': None,
+    'original_name': 'Schedule period',
+    'platform': 'rointe',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'schedule_period',
+    'unique_id': '00000000000122-schedule_period',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_sensors[sensor.office_schedule_period-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'enum',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'office Schedule period',
+      <SensorEntityCapabilityAttribute.OPTIONS: 'options'>: list([
+        'comfort',
+        'eco',
+        'off',
+        'not_in_use',
+      ]),
+    }),
+    'context': <ANY>,
+    'entity_id': 'sensor.office_schedule_period',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'not_in_use',
   })
 # ---

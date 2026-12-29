@@ -2,8 +2,8 @@
     "config": {
         "step": {
             "user": {
-                "title": "Introduce los datos de tu cuenta Rointe Connect",
-                "description": "Usa el correo electrónico y la contraseña de la app Rointe Connect. Las cuentas Rointe Nexa no son compatibles.",
+                "title": "Introduce los datos de tu cuenta Rointe Connect o Rointe Lite",
+                "description": "Usa el correo electrónico y la contraseña de la app Rointe Connect o Rointe Lite. Las cuentas Rointe Nexa no son compatibles.",
                 "data": {
                     "rointe_username": "Correo electrónico",
                     "rointe_password": "Contraseña"
@@ -17,8 +17,8 @@
             }
         },
         "error": {
-            "account_not_found": "Ninguna cuenta Rointe Connect usa este correo electrónico. Si tu cuenta se migró a Rointe Nexa, esta integración no es compatible con ella.",
-            "invalid_auth": "Correo electrónico o contraseña no válidos. Solo se admiten cuentas Rointe Connect: las cuentas Rointe Nexa no funcionan con esta integración.",
+            "account_not_found": "Ninguna cuenta Rointe Connect o Rointe Lite usa este correo electrónico. Si tu cuenta se migró a Rointe Nexa, esta integración no es compatible con ella.",
+            "invalid_auth": "Correo electrónico o contraseña no válidos. Solo se admiten cuentas Rointe Connect y Rointe Lite: las cuentas Rointe Nexa no funcionan con esta integración.",
             "unable_get_installations": "Se ha producido un error al obtener las instalaciones"
         },
         "abort": {
@@ -30,6 +30,15 @@
         "binary_sensor": {
             "open_window": {
                 "name": "Ventana abierta"
+            },
+            "heating_error": {
+                "name": "Error de calefacción"
+            },
+            "weak_wifi": {
+                "name": "Wi-Fi débil"
+            },
+            "temperature_probe_error": {
+                "name": "Error de la sonda de temperatura"
             }
         },
         "climate": {
@@ -55,6 +64,29 @@
             },
             "user_mode_max_temperature": {
                 "name": "Temperatura máxima del modo usuario"
+            },
+            "display_brightness": {
+                "name": "Brillo de la pantalla"
+            },
+            "display_standby_brightness": {
+                "name": "Brillo de la pantalla en reposo"
+            }
+        },
+        "select": {
+            "display_color": {
+                "name": "Color de la pantalla",
+                "state": {
+                    "black": "Negro",
+                    "blue": "Azul",
+                    "green": "Verde",
+                    "lime": "Lima",
+                    "orange": "Naranja",
+                    "pink": "Rosa",
+                    "purple": "Morado",
+                    "red": "Rojo",
+                    "turquoise": "Turquesa",
+                    "yellow": "Amarillo"
+                }
             }
         },
         "sensor": {
@@ -73,6 +105,15 @@
                     "idle": "Inactiva",
                     "full_power": "Potencia máxima",
                     "fuzzy_logic": "Fuzzy Logic"
+                }
+            },
+            "schedule_period": {
+                "name": "Periodo del horario",
+                "state": {
+                    "comfort": "Confort",
+                    "eco": "Eco",
+                    "off": "Apagado",
+                    "not_in_use": "Sin usar"
                 }
             }
         },

@@ -4,6 +4,7 @@ from collections.abc import Generator
 from typing import Any
 from unittest.mock import MagicMock, patch
 
+from freezegun.api import FrozenDateTimeFactory
 import pytest
 from pytest_homeassistant.common import MockConfigEntry, snapshot_platform
 from rointesdk.rointe_api import ApiResponse
@@ -173,3 +174,40 @@ async def test_no_heating_element_sensor(
 
     assert hass.states.get(OFFICE_HEATING_ELEMENT) is None
     assert hass.states.get(OFFICE_TEMPERATURE) is not None
+
+
+@pytest.mark.parametrize(
+    ("overrides", "state"),
+    [
+        pytest.param({"mode": "auto", "power": True}, "eco", id="local_hour"),
+        pytest.param(
+            {"mode": "auto", "power": True, "schedule": ["C" * 24] * 7},
+            "comfort",
+            id="comfort",
+        ),
+        pytest.param(
+            {"mode": "auto", "power": True, "schedule": ["O" * 24] * 7},
+            "off",
+            id="off",
+        ),
+        pytest.param({"mode": "manual", "power": True}, "not_in_use", id="manual"),
+        pytest.param({"mode": "auto", "power": False}, "not_in_use", id="turned_off"),
+    ],
+)
+@pytest.mark.usefixtures("mock_rointe_api")
+async def test_schedule_period(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    device_data: dict[str, dict[str, Any]],
+    freezer: FrozenDateTimeFactory,
+    overrides: dict[str, Any],
+    state: str,
+) -> None:
+    """The schedule period follows the local hour, only in auto mode."""
+    # 16:30 in the test time zone (US/Pacific): eco. In UTC it would be off.
+    freezer.move_to("2026-01-22 00:30:00+00:00")
+    device_data["device-2"]["data"].update(overrides)
+
+    await setup_integration(hass, mock_config_entry)
+
+    assert hass.states.get("sensor.office_schedule_period").state == state

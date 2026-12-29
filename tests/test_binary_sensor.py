@@ -62,3 +62,33 @@ async def test_open_window(
     await setup_integration(hass, mock_config_entry)
 
     assert hass.states.get("binary_sensor.bedroom_open_window").state == state
+
+
+@pytest.mark.parametrize(
+    ("field", "entity_id"),
+    [
+        pytest.param(
+            "error_heating", "binary_sensor.bedroom_heating_error", id="heating"
+        ),
+        pytest.param("error_low_wifi", "binary_sensor.bedroom_weak_wi_fi", id="wifi"),
+        pytest.param(
+            "error_temperature_probe",
+            "binary_sensor.bedroom_temperature_probe_error",
+            id="probe",
+        ),
+    ],
+)
+@pytest.mark.usefixtures("mock_rointe_api")
+async def test_errors(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    device_data: dict[str, dict[str, Any]],
+    field: str,
+    entity_id: str,
+) -> None:
+    """An error flag turns on its problem sensor."""
+    device_data["device-1"]["data"][field] = True
+
+    await setup_integration(hass, mock_config_entry)
+
+    assert hass.states.get(entity_id).state == STATE_ON

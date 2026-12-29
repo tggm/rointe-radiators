@@ -188,3 +188,30 @@ async def test_preset_limits_follow_user_mode(
     eco = hass.states.get(OFFICE_ECO).attributes
     assert (comfort[ATTR_MIN], comfort[ATTR_MAX]) == comfort_limits
     assert (eco[ATTR_MIN], eco[ATTR_MAX]) == eco_limits
+
+
+@pytest.mark.parametrize(
+    ("entity_id", "setting", "value"),
+    [
+        pytest.param("number.office_display_brightness", "backlight_on", 10, id="on"),
+        pytest.param(
+            "number.office_display_standby_brightness", "backlight", 0, id="standby"
+        ),
+    ],
+)
+async def test_set_display_brightness(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    mock_rointe_api: MagicMock,
+    entity_id: str,
+    setting: str,
+    value: int,
+) -> None:
+    """Setting a brightness sends it as an integer and shows the new value."""
+    await setup_integration(hass, mock_config_entry)
+
+    await _set_value(hass, entity_id, value)
+
+    mock_rointe_api.set_device_setting.assert_called_once_with(ANY, setting, value)
+    assert isinstance(mock_rointe_api.set_device_setting.call_args.args[2], int)
+    assert hass.states.get(entity_id).state == str(value)

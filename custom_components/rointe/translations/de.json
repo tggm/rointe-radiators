@@ -2,8 +2,8 @@
     "config": {
         "step": {
             "user": {
-                "title": "Rointe Connect-Zugangsdaten eingeben",
-                "description": "Verwende die E-Mail-Adresse und das Passwort deiner Rointe Connect-App. Rointe Nexa-Konten werden nicht unterstützt.",
+                "title": "Zugangsdaten für Rointe Connect oder Rointe Lite eingeben",
+                "description": "Verwende die E-Mail-Adresse und das Passwort deiner Rointe Connect- oder Rointe Lite-App. Rointe Nexa-Konten werden nicht unterstützt.",
                 "data": {
                     "rointe_username": "E-Mail",
                     "rointe_password": "Passwort"
@@ -17,8 +17,8 @@
             }
         },
         "error": {
-            "account_not_found": "Kein Rointe Connect-Konto verwendet diese E-Mail-Adresse. Wenn dein Konto zu Rointe Nexa migriert wurde, wird es von dieser Integration nicht unterstützt.",
-            "invalid_auth": "Ungültige E-Mail-Adresse oder ungültiges Passwort. Nur Rointe Connect-Konten werden unterstützt: Rointe Nexa-Konten funktionieren mit dieser Integration nicht.",
+            "account_not_found": "Kein Rointe Connect- oder Rointe Lite-Konto verwendet diese E-Mail-Adresse. Wenn dein Konto zu Rointe Nexa migriert wurde, wird es von dieser Integration nicht unterstützt.",
+            "invalid_auth": "Ungültige E-Mail-Adresse oder ungültiges Passwort. Nur Rointe Connect- und Rointe Lite-Konten werden unterstützt: Rointe Nexa-Konten funktionieren mit dieser Integration nicht.",
             "unable_get_installations": "Beim Abrufen der Installationen ist ein Fehler aufgetreten"
         },
         "abort": {
@@ -30,6 +30,15 @@
         "binary_sensor": {
             "open_window": {
                 "name": "Offenes Fenster"
+            },
+            "heating_error": {
+                "name": "Heizfehler"
+            },
+            "weak_wifi": {
+                "name": "Schwaches WLAN"
+            },
+            "temperature_probe_error": {
+                "name": "Fehler des Temperaturfühlers"
             }
         },
         "climate": {
@@ -55,6 +64,29 @@
             },
             "user_mode_max_temperature": {
                 "name": "Maximaltemperatur im Benutzermodus"
+            },
+            "display_brightness": {
+                "name": "Displayhelligkeit"
+            },
+            "display_standby_brightness": {
+                "name": "Displayhelligkeit im Standby"
+            }
+        },
+        "select": {
+            "display_color": {
+                "name": "Displayfarbe",
+                "state": {
+                    "black": "Schwarz",
+                    "blue": "Blau",
+                    "green": "Grün",
+                    "lime": "Limette",
+                    "orange": "Orange",
+                    "pink": "Pink",
+                    "purple": "Violett",
+                    "red": "Rot",
+                    "turquoise": "Türkis",
+                    "yellow": "Gelb"
+                }
             }
         },
         "sensor": {
@@ -73,6 +105,15 @@
                     "idle": "Inaktiv",
                     "full_power": "Volle Leistung",
                     "fuzzy_logic": "Fuzzy Logic"
+                }
+            },
+            "schedule_period": {
+                "name": "Zeitplanphase",
+                "state": {
+                    "comfort": "Komfort",
+                    "eco": "Eco",
+                    "off": "Aus",
+                    "not_in_use": "Nicht in Gebrauch"
                 }
             }
         },

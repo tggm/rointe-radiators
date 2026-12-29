@@ -2,8 +2,8 @@
     "config": {
         "step": {
             "user": {
-                "title": "Fill in your Rointe Connect information",
-                "description": "Use the email and password of your Rointe Connect app. Rointe Nexa accounts are not supported.",
+                "title": "Fill in your Rointe Connect or Rointe Lite information",
+                "description": "Use the email and password of your Rointe Connect or Rointe Lite app. Rointe Nexa accounts are not supported.",
                 "data": {
                     "rointe_username": "Email",
                     "rointe_password": "Password"
@@ -17,8 +17,8 @@
             }
         },
         "error": {
-            "account_not_found": "No Rointe Connect account uses this email. If your account was migrated to Rointe Nexa, it is not supported by this integration.",
-            "invalid_auth": "Invalid email or password. Only Rointe Connect accounts are supported: Rointe Nexa accounts don't work with this integration.",
+            "account_not_found": "No Rointe Connect or Rointe Lite account uses this email. If your account was migrated to Rointe Nexa, it is not supported by this integration.",
+            "invalid_auth": "Invalid email or password. Only Rointe Connect and Rointe Lite accounts are supported: Rointe Nexa accounts don't work with this integration.",
             "unable_get_installations": "An error occurred while retrieving installations"
         },
         "abort": {
@@ -30,6 +30,15 @@
         "binary_sensor": {
             "open_window": {
                 "name": "Open window"
+            },
+            "heating_error": {
+                "name": "Heating error"
+            },
+            "weak_wifi": {
+                "name": "Weak Wi-Fi"
+            },
+            "temperature_probe_error": {
+                "name": "Temperature probe error"
             }
         },
         "climate": {
@@ -55,6 +64,29 @@
             },
             "user_mode_max_temperature": {
                 "name": "User mode maximum temperature"
+            },
+            "display_brightness": {
+                "name": "Display brightness"
+            },
+            "display_standby_brightness": {
+                "name": "Display standby brightness"
+            }
+        },
+        "select": {
+            "display_color": {
+                "name": "Display colour",
+                "state": {
+                    "black": "Black",
+                    "blue": "Blue",
+                    "green": "Green",
+                    "lime": "Lime",
+                    "orange": "Orange",
+                    "pink": "Pink",
+                    "purple": "Purple",
+                    "red": "Red",
+                    "turquoise": "Turquoise",
+                    "yellow": "Yellow"
+                }
             }
         },
         "sensor": {
@@ -73,6 +105,15 @@
                     "idle": "Idle",
                     "full_power": "Full power",
                     "fuzzy_logic": "Fuzzy Logic"
+                }
+            },
+            "schedule_period": {
+                "name": "Schedule period",
+                "state": {
+                    "comfort": "Comfort",
+                    "eco": "Eco",
+                    "off": "Off",
+                    "not_in_use": "Not in use"
                 }
             }
         },

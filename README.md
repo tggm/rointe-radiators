@@ -4,7 +4,7 @@ A minimal integration for Rointe radiators in Home Assistant. 🏡
 
 **Supported apps**
 
-This integration works with **Rointe Connect** accounts. **Rointe Nexa** accounts are not supported: if your radiators were migrated to the Nexa app, logging in fails with "Invalid email or password".
+This integration works with **Rointe Connect** accounts. **Rointe Lite** accounts are also supported, but this has not been tested with a real account yet. **Rointe Nexa** accounts are not supported: if your radiators were migrated to the Nexa app, logging in fails with "Invalid email or password".
 
 **Supported Devices**
 

@@ -365,7 +365,7 @@ class RointeDeviceManager:
         return True
 
     async def set_setting(
-        self, device: RointeDevice, setting: str, value: bool | float
+        self, device: RointeDevice, setting: str, value: bool | float | str
     ) -> bool:
         """Change a setting, named as its device attribute and API field."""
 

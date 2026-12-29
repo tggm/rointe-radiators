@@ -1,4 +1,4 @@
-"""Temperature settings of Rointe radiators."""
+"""Temperature and display settings of Rointe radiators."""
 
 from __future__ import annotations
 
@@ -27,6 +27,7 @@ COMFORT_LIMITS = (19.0, 30.0)
 ECO_LIMITS = (7.5, 18.5)
 USER_MODE_MIN_LIMITS = (7.0, 18.5)
 USER_MODE_MAX_LIMITS = (19.0, 30.0)
+BRIGHTNESS_LIMITS = (0, 10)
 
 
 def _within_user_mode(
@@ -42,8 +43,11 @@ def _within_user_mode(
 
 @dataclass(frozen=True, kw_only=True)
 class RointeNumberEntityDescription(NumberEntityDescription):
-    """Describe a Rointe temperature setting."""
+    """Describe a Rointe setting, a temperature by default."""
 
+    device_class: NumberDeviceClass | None = NumberDeviceClass.TEMPERATURE
+    native_unit_of_measurement: str | None = UnitOfTemperature.CELSIUS
+    native_step: float | None = 0.5
     value_fn: Callable[[RointeDevice], float]
     limits_fn: Callable[[RointeDevice], tuple[float, float]]
     set_fn: Callable[[RointeDeviceManager, RointeDevice, float], Awaitable[bool]]
@@ -89,6 +93,32 @@ NUMBER_DESCRIPTIONS = [
         ),
         exists_fn=has_user_mode,
     ),
+    RointeNumberEntityDescription(
+        key="display_brightness",
+        translation_key="display_brightness",
+        device_class=None,
+        native_unit_of_measurement=None,
+        native_step=1,
+        value_fn=lambda radiator: radiator.backlight_on,
+        limits_fn=lambda radiator: BRIGHTNESS_LIMITS,
+        set_fn=lambda manager, radiator, value: manager.set_setting(
+            radiator, "backlight_on", int(value)
+        ),
+        exists_fn=lambda radiator: radiator.backlight_on is not None,
+    ),
+    RointeNumberEntityDescription(
+        key="display_standby_brightness",
+        translation_key="display_standby_brightness",
+        device_class=None,
+        native_unit_of_measurement=None,
+        native_step=1,
+        value_fn=lambda radiator: radiator.backlight,
+        limits_fn=lambda radiator: BRIGHTNESS_LIMITS,
+        set_fn=lambda manager, radiator, value: manager.set_setting(
+            radiator, "backlight", int(value)
+        ),
+        exists_fn=lambda radiator: radiator.backlight is not None,
+    ),
 ]
 
 
@@ -97,29 +127,26 @@ async def async_setup_entry(
     entry: RointeConfigEntry,
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
-    """Set up the temperature settings from the config entry."""
+    """Set up the number settings from the config entry."""
     coordinator = entry.runtime_data
 
     coordinator.async_add_device_listener(
         entry,
         async_add_entities,
         lambda device: [
-            RointeTemperatureSetting(device, coordinator, description)
+            RointeNumber(device, coordinator, description)
             for description in NUMBER_DESCRIPTIONS
             if description.exists_fn(device)
         ],
     )
 
 
-class RointeTemperatureSetting(RointeRadiatorEntity, NumberEntity):
-    """A temperature setting of a radiator."""
+class RointeNumber(RointeRadiatorEntity, NumberEntity):
+    """A number setting of a radiator."""
 
     entity_description: RointeNumberEntityDescription
     _attr_has_entity_name = True
     _attr_entity_category = EntityCategory.CONFIG
-    _attr_device_class = NumberDeviceClass.TEMPERATURE
-    _attr_native_unit_of_measurement = UnitOfTemperature.CELSIUS
-    _attr_native_step = 0.5
 
     def __init__(
         self,
@@ -127,7 +154,7 @@ class RointeTemperatureSetting(RointeRadiatorEntity, NumberEntity):
         coordinator: RointeDataUpdateCoordinator,
         description: RointeNumberEntityDescription,
     ) -> None:
-        """Initialize the temperature setting."""
+        """Initialize the number."""
         super().__init__(
             coordinator,
             radiator,
@@ -137,21 +164,21 @@ class RointeTemperatureSetting(RointeRadiatorEntity, NumberEntity):
 
     @property
     def native_value(self) -> float:
-        """Return the temperature."""
+        """Return the value."""
         return self.entity_description.value_fn(self._radiator)
 
     @property
     def native_min_value(self) -> float:
-        """Return the lowest temperature allowed."""
+        """Return the lowest value allowed."""
         return self.entity_description.limits_fn(self._radiator)[0]
 
     @property
     def native_max_value(self) -> float:
-        """Return the highest temperature allowed."""
+        """Return the highest value allowed."""
         return self.entity_description.limits_fn(self._radiator)[1]
 
     async def async_set_native_value(self, value: float) -> None:
-        """Set the temperature."""
+        """Set the value."""
         if not await self.entity_description.set_fn(
             self.device_manager, self._radiator, value
         ):

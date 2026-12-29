@@ -1,6 +1,16 @@
 # Changelog
 
-## V2.7.1
+## V2.8.0 (2026-12-29)
+
+- Support for Rointe Lite accounts, detected automatically when you log in. It has not been tested with a real Lite account yet, so please report your results in tggm/rointe-sdk#11
+- New diagnostic sensors that report a problem: Heating error, Weak Wi-Fi and Temperature probe error
+- New Schedule period sensor (comfort, eco or off). It shows "Not in use" while the radiator is off or in manual mode
+- New settings for the brightness of the display, in use and in standby (0–10)
+- New setting for the color of the display, with the ten colors of the Rointe app
+- The "Open window detection" switch no longer uses an open window as its icon, which looked like an open window was detected
+- The new error sensors and display settings only appear on radiators that report them
+
+## V2.7.1 (2026-12-28)
 
 - The "Open window" sensor is only on while open window detection is on. Radiators can keep reporting an old open window after detection is turned off
 

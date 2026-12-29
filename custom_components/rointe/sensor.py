@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from rointesdk.device import RointeDevice
+from rointesdk.device import RointeDevice, ScheduleMode
 
 from homeassistant.components.sensor import (
     SensorDeviceClass,
@@ -15,7 +15,9 @@ from homeassistant.const import UnitOfEnergy, UnitOfPower, UnitOfTemperature
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.typing import StateType
+from homeassistant.util import dt as dt_util
 
+from .const import RointeOperationMode
 from .coordinator import (
     RointeConfigEntry,
     RointeDataUpdateCoordinator,
@@ -51,6 +53,24 @@ def _get_effective_power(radiator) -> float | None:
 
 # status_warming values, shown on the control panel as no icon, heating and FZL.
 HEATING_ELEMENT_STATES = {0: "idle", 1: "full_power", 2: "fuzzy_logic"}
+
+SCHEDULE_PERIODS = {
+    ScheduleMode.COMFORT: "comfort",
+    ScheduleMode.ECO: "eco",
+    ScheduleMode.NONE: "off",
+}
+SCHEDULE_NOT_IN_USE = "not_in_use"
+
+
+def _get_schedule_period(radiator: RointeDevice) -> str:
+    """Return the current schedule period, if the radiator follows the schedule."""
+    if not radiator.power or radiator.mode != RointeOperationMode.AUTO:
+        return SCHEDULE_NOT_IN_USE
+
+    return SCHEDULE_PERIODS[
+        radiator.get_current_schedule_mode(dt_util.get_default_time_zone())
+    ]
+
 
 SENSOR_DESCRIPTIONS = [
     # Current room temperature sensor (probe value).
@@ -93,6 +113,14 @@ SENSOR_DESCRIPTIONS = [
         value_fn=lambda radiator: HEATING_ELEMENT_STATES.get(radiator.status_warming),
         last_reset_fn=lambda radiator: None,
         exists_fn=lambda radiator: radiator.status_warming is not None,
+    ),
+    RointeSensorEntityDescription(
+        key="schedule_period",
+        translation_key="schedule_period",
+        device_class=SensorDeviceClass.ENUM,
+        options=[*SCHEDULE_PERIODS.values(), SCHEDULE_NOT_IN_USE],
+        value_fn=_get_schedule_period,
+        last_reset_fn=lambda radiator: None,
     ),
 ]
 

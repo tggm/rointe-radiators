@@ -115,6 +115,9 @@
                     "off": "Aus",
                     "not_in_use": "Nicht in Gebrauch"
                 }
+            },
+            "nominal_power": {
+                "name": "Nennleistung"
             }
         },
         "switch": {
@@ -132,6 +135,9 @@
             },
             "open_window_detection": {
                 "name": "Fenster-offen-Erkennung"
+            },
+            "panel_sound": {
+                "name": "Bedienfeldton"
             }
         }
     },

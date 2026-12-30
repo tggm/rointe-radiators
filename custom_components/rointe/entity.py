@@ -51,6 +51,9 @@ class RointeRadiatorEntity(RointeBaseEntity):
                 f"{self._radiator.product_version.capitalize()}"
             )
 
+        if self._radiator.nominal_power > 0:
+            product_name = f"{product_name} ({self._radiator.nominal_power} W)"
+
         return DeviceInfo(
             # The API ID links to the device registered by versions before 2.7.0.
             identifiers={

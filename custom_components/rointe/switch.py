@@ -66,6 +66,12 @@ SWITCH_DESCRIPTIONS = [
         setting="windows_open_mode",
         exists_fn=lambda radiator: radiator.windows_open_mode is not None,
     ),
+    RointeSwitchEntityDescription(
+        key="panel_sound",
+        translation_key="panel_sound",
+        setting="buzzer",
+        exists_fn=lambda radiator: radiator.buzzer is not None,
+    ),
 ]
 
 

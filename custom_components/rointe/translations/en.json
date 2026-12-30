@@ -115,6 +115,9 @@
                     "off": "Off",
                     "not_in_use": "Not in use"
                 }
+            },
+            "nominal_power": {
+                "name": "Nominal power"
             }
         },
         "switch": {
@@ -132,6 +135,9 @@
             },
             "open_window_detection": {
                 "name": "Open window detection"
+            },
+            "panel_sound": {
+                "name": "Panel sound"
             }
         }
     },

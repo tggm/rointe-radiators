@@ -1,5 +1,10 @@
 # Changelog
 
+## V2.9.0 (2026-12-30)
+
+- New Panel sound setting, to turn the sounds of the control panel on or off. It only appears on radiators that report it
+- New Nominal power diagnostic sensor. The nominal power is also part of the device's model, for example "D-Series Radiator (770 W)"
+
 ## V2.8.0 (2026-12-29)
 
 - Support for Rointe Lite accounts, detected automatically when you log in. It has not been tested with a real Lite account yet, so please report your results in tggm/rointe-sdk#11

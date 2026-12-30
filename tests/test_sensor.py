@@ -10,6 +10,7 @@ from pytest_homeassistant.common import MockConfigEntry, snapshot_platform
 from rointesdk.rointe_api import ApiResponse
 from syrupy.assertion import SnapshotAssertion
 
+from custom_components.rointe.const import DOMAIN
 from homeassistant.components.sensor import (
     ATTR_LAST_RESET,
     ATTR_STATE_CLASS,
@@ -27,7 +28,7 @@ from homeassistant.const import (
     UnitOfTemperature,
 )
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers import device_registry as dr, entity_registry as er
 
 from . import setup_integration
 
@@ -211,3 +212,33 @@ async def test_schedule_period(
     await setup_integration(hass, mock_config_entry)
 
     assert hass.states.get("sensor.office_schedule_period").state == state
+
+
+@pytest.mark.parametrize(
+    ("nominal_power", "model", "state"),
+    [
+        pytest.param(1210, "D-Series Radiator (1210 W)", "1210", id="reported"),
+        pytest.param(0, "D-Series Radiator", None, id="unknown"),
+    ],
+)
+@pytest.mark.usefixtures("mock_rointe_api")
+async def test_nominal_power(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    device_data: dict[str, dict[str, Any]],
+    device_registry: dr.DeviceRegistry,
+    nominal_power: int,
+    model: str,
+    state: str | None,
+) -> None:
+    """The nominal power is a sensor and part of the model, unless it is 0."""
+    device_data["device-2"]["data"]["nominal_power"] = nominal_power
+
+    await setup_integration(hass, mock_config_entry)
+
+    device = device_registry.async_get_device_by_identifier(
+        (DOMAIN, "device-2"), mock_config_entry.entry_id
+    )
+    assert device.model == model
+    sensor = hass.states.get("sensor.office_nominal_power")
+    assert getattr(sensor, "state", None) == state

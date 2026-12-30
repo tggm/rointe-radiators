@@ -115,6 +115,9 @@
                     "off": "Desligado",
                     "not_in_use": "Não usado"
                 }
+            },
+            "nominal_power": {
+                "name": "Potência nominal"
             }
         },
         "switch": {
@@ -132,6 +135,9 @@
             },
             "open_window_detection": {
                 "name": "Deteção de janela aberta"
+            },
+            "panel_sound": {
+                "name": "Som do painel"
             }
         }
     },

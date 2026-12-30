@@ -213,3 +213,51 @@ async def test_set_display_brightness(
     mock_rointe_api.set_device_setting.assert_called_once_with(ANY, setting, value)
     assert isinstance(mock_rointe_api.set_device_setting.call_args.args[2], int)
     assert hass.states.get(entity_id).state == str(value)
+
+
+@pytest.mark.usefixtures("entity_registry_enabled_by_default")
+async def test_probe_offset(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    mock_rointe_api: MagicMock,
+    device_data: dict[str, dict],
+) -> None:
+    """The probe offset can be negative, and explains itself in its attributes."""
+    device_data["device-2"]["data"]["offset_probe"] = 3.5
+    await setup_integration(hass, mock_config_entry)
+
+    # Only on radiators that report it.
+    assert hass.states.get("number.bedroom_probe_offset") is None
+    state = hass.states.get("number.office_probe_offset")
+    assert state.state == "3.5"
+    assert (state.attributes["min"], state.attributes["max"]) == (-10, 10)
+    assert state.attributes["default"] == 3.5
+    assert "subtracted" in state.attributes["description"]
+    assert "care" in state.attributes["warning"]
+
+    await hass.services.async_call(
+        "number",
+        "set_value",
+        {"entity_id": "number.office_probe_offset", "value": -1.5},
+        blocking=True,
+    )
+    assert mock_rointe_api.set_device_setting.await_args.args[1:] == (
+        "offset_probe",
+        -1.5,
+    )
+    assert hass.states.get("number.office_probe_offset").state == "-1.5"
+
+
+async def test_probe_offset_is_disabled_by_default(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    mock_rointe_api: MagicMock,
+    device_data: dict[str, dict],
+    entity_registry: er.EntityRegistry,
+) -> None:
+    """The user must enable the probe offset first."""
+    device_data["device-2"]["data"]["offset_probe"] = 3.5
+    await setup_integration(hass, mock_config_entry)
+
+    assert entity_registry.async_get("number.office_probe_offset").disabled
+    assert hass.states.get("number.office_probe_offset") is None

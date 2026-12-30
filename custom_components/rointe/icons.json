@@ -17,6 +17,9 @@
       },
       "display_standby_brightness": {
         "default": "mdi:brightness-4"
+      },
+      "probe_offset": {
+        "default": "mdi:thermometer-alert"
       }
     },
     "select": {

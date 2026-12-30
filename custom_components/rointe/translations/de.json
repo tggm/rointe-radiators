@@ -121,6 +121,20 @@
             },
             "display_standby_brightness": {
                 "name": "Displayhelligkeit im Standby"
+            },
+            "probe_offset": {
+                "name": "Fühlerkorrektur ⚠️",
+                "state_attributes": {
+                    "default": {
+                        "name": "Standardwert"
+                    },
+                    "description": {
+                        "name": "Beschreibung"
+                    },
+                    "warning": {
+                        "name": "Warnung"
+                    }
+                }
             }
         },
         "select": {

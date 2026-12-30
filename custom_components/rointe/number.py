@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
+from typing import Any
 
 from rointesdk.device import RointeDevice
 
@@ -28,6 +29,11 @@ ECO_LIMITS = (7.5, 18.5)
 USER_MODE_MIN_LIMITS = (7.0, 18.5)
 USER_MODE_MAX_LIMITS = (19.0, 30.0)
 BRIGHTNESS_LIMITS = (0, 10)
+
+# Not in the Rointe app.
+PROBE_OFFSET_LIMITS = (-10.0, 10.0)
+# The value D-Series radiators come with.
+PROBE_OFFSET_DEFAULT = 3.5
 
 
 def _within_user_mode(
@@ -54,6 +60,8 @@ class RointeNumberEntityDescription(NumberEntityDescription):
     exists_fn: Callable[[RointeDevice], bool] = lambda radiator: True
     # The setting it needs, for those not every platform can change.
     setting: str | None = None
+    # Help shown in the attributes of the entity.
+    attributes: dict[str, Any] | None = None
 
 
 NUMBER_DESCRIPTIONS = [
@@ -125,6 +133,31 @@ NUMBER_DESCRIPTIONS = [
         exists_fn=lambda radiator: radiator.backlight is not None,
         setting="backlight",
     ),
+    RointeNumberEntityDescription(
+        key="probe_offset",
+        translation_key="probe_offset",
+        device_class=NumberDeviceClass.TEMPERATURE_DELTA,
+        entity_registry_enabled_default=False,
+        value_fn=lambda radiator: radiator.offset_probe,
+        limits_fn=lambda radiator: PROBE_OFFSET_LIMITS,
+        set_fn=lambda manager, radiator, value: manager.set_setting(
+            radiator, "offset_probe", value
+        ),
+        exists_fn=lambda radiator: radiator.offset_probe is not None,
+        setting="offset_probe",
+        attributes={
+            "default": PROBE_OFFSET_DEFAULT,
+            "description": (
+                "Correction of the temperature probe, subtracted from what it "
+                "measures. A higher value makes the radiator measure less and heat "
+                "more. A lower value makes it measure more and heat less."
+            ),
+            "warning": (
+                "Change with care: it changes the real temperature of the room. "
+                f"The default is {PROBE_OFFSET_DEFAULT} °C."
+            ),
+        },
+    ),
 ]
 
 
@@ -157,6 +190,7 @@ class RointeNumber(RointeRadiatorEntity, NumberEntity):
     entity_description: RointeNumberEntityDescription
     _attr_has_entity_name = True
     _attr_entity_category = EntityCategory.CONFIG
+    _unrecorded_attributes = frozenset({"default", "description", "warning"})
 
     def __init__(
         self,
@@ -171,6 +205,7 @@ class RointeNumber(RointeRadiatorEntity, NumberEntity):
             unique_id=f"{get_device_unique_id(radiator)}-{description.key}",
         )
         self.entity_description = description
+        self._attr_extra_state_attributes = description.attributes or {}
 
     @property
     def native_value(self) -> float:

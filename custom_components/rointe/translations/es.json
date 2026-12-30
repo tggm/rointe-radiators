@@ -121,6 +121,20 @@
             },
             "display_standby_brightness": {
                 "name": "Brillo de la pantalla en reposo"
+            },
+            "probe_offset": {
+                "name": "Corrección de la sonda ⚠️",
+                "state_attributes": {
+                    "default": {
+                        "name": "Valor predeterminado"
+                    },
+                    "description": {
+                        "name": "Descripción"
+                    },
+                    "warning": {
+                        "name": "Aviso"
+                    }
+                }
             }
         },
         "select": {

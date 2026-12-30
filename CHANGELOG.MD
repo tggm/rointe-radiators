@@ -9,6 +9,7 @@
   - Storage heaters are not supported
 - Existing Rointe Connect and Lite accounts keep working as before, with nothing to change
 - New **Reconfigure** option in the integration's menu, to use another account, for example after moving yours to Rointe Nexa. Radiators that report the same serial number keep their entities and history, and you see which ones before anything changes
+- New Probe offset setting, to correct the temperature the radiator measures. It is not in the Rointe app, and it is disabled by default: change it with care, because it changes the real temperature of the room
 - Radiators that are no longer in your account can be deleted from their device page
 - Diagnostics hide more private data, such as the Wi-Fi network and serial numbers, and include devices that are not supported
 - A radiator that can't be read is logged once, not every 15 seconds

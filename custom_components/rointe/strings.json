@@ -121,6 +121,20 @@
       },
       "display_standby_brightness": {
         "name": "Display standby brightness"
+      },
+      "probe_offset": {
+        "name": "Probe offset ⚠️",
+        "state_attributes": {
+          "default": {
+            "name": "Default"
+          },
+          "description": {
+            "name": "Description"
+          },
+          "warning": {
+            "name": "Warning"
+          }
+        }
       }
     },
     "select": {

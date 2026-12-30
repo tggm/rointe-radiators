@@ -121,6 +121,20 @@
             },
             "display_standby_brightness": {
                 "name": "Luminosità del display in standby"
+            },
+            "probe_offset": {
+                "name": "Correzione della sonda ⚠️",
+                "state_attributes": {
+                    "default": {
+                        "name": "Valore predefinito"
+                    },
+                    "description": {
+                        "name": "Descrizione"
+                    },
+                    "warning": {
+                        "name": "Avviso"
+                    }
+                }
             }
         },
         "select": {

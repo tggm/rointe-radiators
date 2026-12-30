@@ -33,6 +33,8 @@ If you move your account from Rointe Connect to Rointe Nexa, don't remove the in
   - **Fuzzy Logic** (FZL on the panel): the target temperature has been reached, and the heating element switches on and off in short cycles to keep it
 - Settings for each radiator: comfort and eco temperatures, control panel locks, open window detection, anti-frost, and user mode with its minimum and maximum temperatures
 
+**⚠️ Probe offset, change with care**: this setting corrects the temperature the radiator measures. It is not in the Rointe app, so it is disabled by default: enable it on the radiator's device page. The radiator seems to subtract it from its reading, so a **higher** value makes it measure less and **heat more**, and a **lower** one makes it heat less. D-Series radiators come with 3.5 °C. Write down your value before changing it, and change it in small steps. It is not available on Rointe Nexa.
+
 **Note on energy data**: Rointe publishes energy statistics once per hour, after each hour ends. The energy consumption and average power sensors show the last completed hour, so they lag 1–2 hours behind. Average power is the average during that hour, not live power.
 
 ## Installation

@@ -44,7 +44,8 @@
     "user_mode": false,
     "error_heating": false,
     "error_low_wifi": false,
-    "error_temperature_probe": false
+    "error_temperature_probe": false,
+    "buzzer": false
   },
   "firmware": {
     "firmware_collective_device": "end_user",

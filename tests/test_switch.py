@@ -82,6 +82,14 @@ async def test_no_panel_locks(
             id="panel_lock_on",
         ),
         pytest.param(
+            "switch.bedroom_panel_sound",
+            "buzzer",
+            SERVICE_TURN_ON,
+            True,
+            STATE_ON,
+            id="panel_sound_on",
+        ),
+        pytest.param(
             BEDROOM_REMOTE_PANEL_LOCK,
             "block_remote",
             SERVICE_TURN_OFF,

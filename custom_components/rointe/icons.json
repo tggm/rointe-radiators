@@ -59,6 +59,12 @@
         "state": {
           "on": "mdi:eye"
         }
+      },
+      "panel_sound": {
+        "default": "mdi:volume-off",
+        "state": {
+          "on": "mdi:volume-high"
+        }
       }
     }
   }

@@ -190,15 +190,15 @@ async def test_ignored_devices(
         pytest.param(
             "v2",
             {"firmware_version_device": "2_0_1"},
-            "D-Series Radiator",
+            "D-Series Radiator (770 W)",
             "2_0_1",
             id="known_product",
         ),
-        pytest.param("v2", None, "D-Series Radiator", None, id="no_firmware"),
+        pytest.param("v2", None, "D-Series Radiator (770 W)", None, id="no_firmware"),
         pytest.param(
             "v9",
             {"firmware_version_device": "2_0_1"},
-            "Radiator V9",
+            "Radiator V9 (770 W)",
             "2_0_1",
             id="unknown_product",
         ),

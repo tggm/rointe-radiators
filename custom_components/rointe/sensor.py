@@ -11,7 +11,12 @@ from homeassistant.components.sensor import (
     SensorEntity,
     SensorStateClass,
 )
-from homeassistant.const import UnitOfEnergy, UnitOfPower, UnitOfTemperature
+from homeassistant.const import (
+    EntityCategory,
+    UnitOfEnergy,
+    UnitOfPower,
+    UnitOfTemperature,
+)
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.typing import StateType
@@ -121,6 +126,16 @@ SENSOR_DESCRIPTIONS = [
         options=[*SCHEDULE_PERIODS.values(), SCHEDULE_NOT_IN_USE],
         value_fn=_get_schedule_period,
         last_reset_fn=lambda radiator: None,
+    ),
+    RointeSensorEntityDescription(
+        key="nominal_power",
+        translation_key="nominal_power",
+        device_class=SensorDeviceClass.POWER,
+        native_unit_of_measurement=UnitOfPower.WATT,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        value_fn=lambda radiator: radiator.nominal_power,
+        last_reset_fn=lambda radiator: None,
+        exists_fn=lambda radiator: radiator.nominal_power > 0,
     ),
 ]
 

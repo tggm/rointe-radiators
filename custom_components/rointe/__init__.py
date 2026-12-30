@@ -2,43 +2,55 @@
 
 from __future__ import annotations
 
-from rointesdk.rointe_api import ApiResponse, RointeAPI
+from rointesdk import RointeAuthError, RointeError, RointePlatform, create_client
 
+from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
-from homeassistant.exceptions import ConfigEntryNotReady
-from homeassistant.helpers import entity_registry as er
+from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryNotReady
+from homeassistant.helpers import device_registry as dr, entity_registry as er
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.util import dt as dt_util
 
-from .const import CONF_INSTALLATION, CONF_PASSWORD, CONF_USERNAME, PLATFORMS
+from .const import (
+    CONF_INSTALLATION,
+    CONF_PASSWORD,
+    CONF_PLATFORM,
+    CONF_USERNAME,
+    DOMAIN,
+    PLATFORMS,
+)
 from .coordinator import RointeConfigEntry, RointeDataUpdateCoordinator
 from .device_manager import RointeDeviceManager
 
 
-async def async_setup_entry(hass: HomeAssistant, entry: RointeConfigEntry) -> bool:
+def get_platform(entry: RointeConfigEntry) -> RointePlatform:
+    """Return the entry's platform. Entries from before 3.0.0 have none."""
+    return RointePlatform(entry.data.get(CONF_PLATFORM, RointePlatform.CONNECT))
+
+
+async def async_setup_entry(hass: HomeAssistant, entry: RointeConfigEntry) -> None:
     """Set up Rointe Heaters from a config entry."""
 
-    # The radiators' schedules and hourly energy records are in local time.
-    rointe_api = RointeAPI(
+    client = create_client(
+        get_platform(entry),
+        async_get_clientsession(hass),
         entry.data[CONF_USERNAME],
         entry.data[CONF_PASSWORD],
+        # The radiators' schedules and hourly energy records are in local time.
         time_zone=dt_util.get_default_time_zone(),
     )
 
-    # Login to the Rointe API.
-    login_result: ApiResponse = await hass.async_add_executor_job(
-        rointe_api.initialize_authentication
-    )
-
-    if not login_result.success:
-        raise ConfigEntryNotReady("Unable to connect to the Rointe API")
+    try:
+        await client.login()
+    except RointeAuthError as err:
+        raise ConfigEntryAuthFailed(str(err)) from err
+    except RointeError as err:
+        raise ConfigEntryNotReady(f"Unable to connect to Rointe: {err}") from err
 
     rointe_device_manager = RointeDeviceManager(
-        username=entry.data[CONF_USERNAME],
-        password=entry.data[CONF_PASSWORD],
         installation_id=entry.data[CONF_INSTALLATION],
-        hass=hass,
-        rointe_api=rointe_api,
+        client=client,
     )
 
     rointe_coordinator = RointeDataUpdateCoordinator(hass, entry, rointe_device_manager)
@@ -49,7 +61,6 @@ async def async_setup_entry(hass: HomeAssistant, entry: RointeConfigEntry) -> bo
     _remove_update_entities(hass, entry)
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
-    return True
 
 
 def _remove_update_entities(hass: HomeAssistant, entry: RointeConfigEntry) -> None:
@@ -62,6 +73,21 @@ def _remove_update_entities(hass: HomeAssistant, entry: RointeConfigEntry) -> No
             entity_registry.async_remove(entity_entry.entity_id)
 
 
-async def async_unload_entry(hass: HomeAssistant, entry: RointeConfigEntry) -> bool:
+async def async_unload_entry(hass: HomeAssistant, entry: RointeConfigEntry) -> None:
     """Unload a config entry."""
-    return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+    await hass.config_entries.async_unload_platforms_or_raise(entry, PLATFORMS)
+
+
+async def async_remove_config_entry_device(
+    hass: HomeAssistant, entry: RointeConfigEntry, device_entry: dr.DeviceEntry
+) -> bool:
+    """Allow removing a radiator that is no longer in the installation."""
+    if entry.state is not ConfigEntryState.LOADED:
+        return False
+
+    listed_devices = entry.runtime_data.device_manager.listed_devices
+    return not any(
+        identifier in listed_devices
+        for domain, identifier in device_entry.identifiers
+        if domain == DOMAIN
+    )

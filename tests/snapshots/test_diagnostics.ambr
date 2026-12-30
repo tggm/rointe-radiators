@@ -2,7 +2,7 @@
 # name: test_diagnostics
   dict({
     'devices': dict({
-      'device-1': dict({
+      'device_1': dict({
         'energy': dict({
           'created': '2026-01-21T11:05:00',
           'effective_power': 675.5617,
@@ -68,8 +68,9 @@
           'installation': '**REDACTED**',
           'serialnumber': '**REDACTED**',
         }),
+        'supported': True,
       }),
-      'device-2': dict({
+      'device_2': dict({
         'energy': dict({
           'created': '2026-01-21T11:05:00',
           'effective_power': 675.5617,
@@ -124,6 +125,7 @@
           'installation': '**REDACTED**',
           'serialnumber': '**REDACTED**',
         }),
+        'supported': True,
       }),
     }),
     'entry': dict({
@@ -136,7 +138,7 @@
 # name: test_diagnostics_degraded
   dict({
     'devices': dict({
-      'device-1': dict({
+      'device_1': dict({
         'energy': dict({
           'created': '2026-01-21T11:05:00',
           'effective_power': 675.5617,
@@ -202,8 +204,9 @@
           'installation': '**REDACTED**',
           'serialnumber': '**REDACTED**',
         }),
+        'supported': True,
       }),
-      'device-2': dict({
+      'device_2': dict({
         'energy': None,
         'hass_available': True,
         'raw': dict({
@@ -252,6 +255,7 @@
           'installation': '**REDACTED**',
           'serialnumber': '**REDACTED**',
         }),
+        'supported': True,
       }),
     }),
     'entry': dict({

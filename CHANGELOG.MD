@@ -1,5 +1,21 @@
 # Changelog
 
+## V3.0.0b1 (not released)
+
+- **Support for Rointe Nexa accounts, in testing.** Choose the app you use, Rointe Connect (or Lite) or Rointe Nexa, when you add the integration. It has not been tested with a real Nexa account yet, so please report your results in #32. On Nexa, for now:
+  - No energy sensors and no Heating element sensor, because the meaning of their values is not confirmed
+  - The only settings are the comfort and eco temperatures and open window detection
+  - Turning off a radiator in auto mode switches it to manual mode, so that the schedule doesn't turn it on again. Turning it on goes back to the schedule, unless Home Assistant was restarted
+  - Storage heaters are not supported
+- Existing Rointe Connect and Lite accounts keep working as before, with nothing to change
+- New **Reconfigure** option in the integration's menu, to use another account, for example after moving yours to Rointe Nexa. Radiators that report the same serial number keep their entities and history, and you see which ones before anything changes
+- Radiators that are no longer in your account can be deleted from their device page
+- Diagnostics hide more private data, such as the Wi-Fi network and serial numbers, and include devices that are not supported
+- A radiator that can't be read is logged once, not every 15 seconds
+- When Rointe rejects your password, Home Assistant asks for the new one instead of trying the old one forever
+- A failed connection to Rointe is no longer reported as a wrong password when adding the integration
+- Updated to rointe-sdk 2.0.0b1, which no longer blocks a thread per request
+
 ## V2.9.0 (2026-12-30)
 
 - New Panel sound setting, to turn the sounds of the control panel on or off. It only appears on radiators that report it

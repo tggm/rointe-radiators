@@ -2,23 +2,41 @@
 
 from datetime import timedelta
 from typing import Any
-from unittest.mock import MagicMock, patch
+from unittest.mock import ANY, MagicMock
 from zoneinfo import ZoneInfo
 
 from freezegun.api import FrozenDateTimeFactory
 import pytest
 from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
-from rointesdk.rointe_api import ApiResponse
+from rointesdk import (
+    RointeAuthError,
+    RointeConnectionError,
+    RointePlatform,
+    RointeResponseError,
+)
 
+from custom_components.rointe import async_remove_config_entry_device
 from custom_components.rointe.const import DOMAIN
 from custom_components.rointe.coordinator import ROINTE_API_REFRESH_INTERVAL
-from homeassistant.config_entries import ConfigEntryState
-from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
+from homeassistant.components.climate import (
+    DOMAIN as CLIMATE_DOMAIN,
+    SERVICE_TURN_OFF,
+    SERVICE_TURN_ON,
+)
+from homeassistant.config_entries import SOURCE_REAUTH, ConfigEntryState
+from homeassistant.const import ATTR_ENTITY_ID, STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr, entity_registry as er
 
 from . import setup_integration
-from .conftest import DEVICE_IDS
+from .conftest import (
+    DEVICE_IDS,
+    INSTALLATION_ID,
+    answer,
+    answers,
+    nexa_payload,
+    use_nexa,
+)
 
 BEDROOM_CLIMATE = "climate.bedroom"
 OFFICE_CLIMATE = "climate.office"
@@ -34,12 +52,12 @@ async def _refresh(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
     """Advance time past the refresh interval."""
     freezer.tick(ROINTE_API_REFRESH_INTERVAL)
     async_fire_time_changed(hass)
-    await hass.async_block_till_done()
+    await hass.async_block_till_done(wait_background_tasks=True)
 
 
 def _device_responses(payloads: dict[str, Any]) -> Any:
     """Return a get_device side effect serving the given payloads."""
-    return lambda device_id: ApiResponse(True, payloads[device_id], None)
+    return lambda device_id: payloads[device_id]
 
 
 @pytest.mark.usefixtures("mock_rointe_api")
@@ -53,7 +71,7 @@ async def test_load_unload(
     assert hass.states.get(BEDROOM_CLIMATE) is not None
 
     await hass.config_entries.async_unload(mock_config_entry.entry_id)
-    await hass.async_block_till_done()
+    await hass.async_block_till_done(wait_background_tasks=True)
 
     assert mock_config_entry.state is ConfigEntryState.NOT_LOADED
 
@@ -66,47 +84,74 @@ async def test_api_client_uses_time_zone(
     """The API client is created with Home Assistant's time zone."""
     await hass.config.async_set_time_zone("Europe/Madrid")
 
-    with patch(
-        "custom_components.rointe.RointeAPI", return_value=mock_rointe_api
-    ) as api_class:
-        await setup_integration(hass, mock_config_entry)
+    await setup_integration(hass, mock_config_entry)
 
-    api_class.assert_called_once_with(
+    # Entries from before 3.0.0 have no platform: they stay on Rointe Connect.
+    mock_rointe_api.create.assert_called_once_with(
+        RointePlatform.CONNECT,
+        ANY,
         "rointe@example.com",
         "test-password",
         time_zone=ZoneInfo("Europe/Madrid"),
     )
 
 
-@pytest.mark.parametrize(
-    "error_message",
-    [
-        pytest.param("Connection error", id="offline"),
-        pytest.param("Invalid credentials", id="credentials_rejected"),
-    ],
-)
 async def test_setup_retry_on_login_failure(
     hass: HomeAssistant,
     mock_config_entry: MockConfigEntry,
     mock_rointe_api: MagicMock,
-    error_message: str,
 ) -> None:
-    """A failed login during setup retries the setup later."""
-    mock_rointe_api.initialize_authentication.return_value = ApiResponse(
-        False, None, error_message
-    )
+    """Setup is retried later when Rointe can't be reached."""
+    mock_rointe_api.login.side_effect = RointeConnectionError("offline")
 
     await setup_integration(hass, mock_config_entry)
 
     assert mock_config_entry.state is ConfigEntryState.SETUP_RETRY
+    assert not hass.config_entries.flow.async_progress()
     mock_rointe_api.get_installation_devices.assert_not_called()
+
+
+async def test_reauth_on_rejected_login(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    mock_rointe_api: MagicMock,
+) -> None:
+    """A rejected password during setup asks for a new one."""
+    mock_rointe_api.login.side_effect = RointeAuthError("rejected")
+
+    await setup_integration(hass, mock_config_entry)
+
+    assert mock_config_entry.state is ConfigEntryState.SETUP_ERROR
+    (flow,) = hass.config_entries.flow.async_progress()
+    assert flow["context"]["source"] == SOURCE_REAUTH
+
+
+@pytest.mark.parametrize(
+    "method", ["get_installation_devices", "get_device", "get_latest_energy_stats"]
+)
+async def test_reauth_on_refresh(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    mock_rointe_api: MagicMock,
+    freezer: FrozenDateTimeFactory,
+    method: str,
+) -> None:
+    """A password changed while running asks for the new one."""
+    await setup_integration(hass, mock_config_entry)
+
+    getattr(mock_rointe_api, method).side_effect = RointeAuthError("rejected")
+    await _refresh(hass, freezer)
+
+    (flow,) = hass.config_entries.flow.async_progress()
+    assert flow["context"]["source"] == SOURCE_REAUTH
+    assert hass.states.get(BEDROOM_CLIMATE).state == STATE_UNAVAILABLE
 
 
 @pytest.mark.parametrize(
     "installation_devices",
     [
-        pytest.param(ApiResponse(False, None, "Server error"), id="api_error"),
-        pytest.param(ApiResponse(True, None, None), id="garbage"),
+        pytest.param(RointeResponseError("Server error"), id="api_error"),
+        pytest.param(None, id="garbage"),
     ],
 )
 async def test_setup_retry_on_device_list_failure(
@@ -114,17 +159,17 @@ async def test_setup_retry_on_device_list_failure(
     mock_config_entry: MockConfigEntry,
     mock_rointe_api: MagicMock,
     freezer: FrozenDateTimeFactory,
-    installation_devices: ApiResponse,
+    installation_devices: Any,
 ) -> None:
     """A failed device list during setup retries, and loads once the API recovers."""
     working_response = mock_rointe_api.get_installation_devices.return_value
-    mock_rointe_api.get_installation_devices.return_value = installation_devices
+    answer(mock_rointe_api.get_installation_devices, installation_devices)
 
     await setup_integration(hass, mock_config_entry)
 
     assert mock_config_entry.state is ConfigEntryState.SETUP_RETRY
 
-    mock_rointe_api.get_installation_devices.return_value = working_response
+    answer(mock_rointe_api.get_installation_devices, working_response)
     freezer.tick(timedelta(minutes=1))
     async_fire_time_changed(hass)
     await hass.async_block_till_done(wait_background_tasks=True)
@@ -136,30 +181,20 @@ async def test_setup_retry_on_device_list_failure(
 @pytest.mark.parametrize(
     "device_1_response",
     [
-        pytest.param(ApiResponse(False, None, "Device offline"), id="api_error"),
+        pytest.param(RointeResponseError("Device offline"), id="api_error"),
+        pytest.param({"serialnumber": "00000000000121"}, id="no_data"),
         pytest.param(
-            ApiResponse(True, {"serialnumber": "00000000000121"}, None), id="no_data"
-        ),
-        pytest.param(
-            ApiResponse(
-                True,
-                {
-                    "data": {"type": "heat_pump", "product_version": "v1"},
-                    "serialnumber": "00000000000121",
-                },
-                None,
-            ),
+            {
+                "data": {"type": "heat_pump", "product_version": "v1"},
+                "serialnumber": "00000000000121",
+            },
             id="unsupported_type",
         ),
         pytest.param(
-            ApiResponse(
-                True,
-                {
-                    "data": {"type": "radiator", "product_version": "v2"},
-                    "serialnumber": "00000000000121",
-                },
-                None,
-            ),
+            {
+                "data": {"type": "radiator", "product_version": "v2"},
+                "serialnumber": "00000000000121",
+            },
             id="incomplete_data",
         ),
     ],
@@ -169,13 +204,15 @@ async def test_ignored_devices(
     mock_config_entry: MockConfigEntry,
     mock_rointe_api: MagicMock,
     device_data: dict[str, dict],
-    device_1_response: ApiResponse,
+    device_1_response: Any,
 ) -> None:
     """Devices that fail, have invalid data or are unsupported get no entities."""
-    mock_rointe_api.get_device.side_effect = {
-        "device-1": device_1_response,
-        "device-2": ApiResponse(True, device_data["device-2"], None),
-    }.get
+    mock_rointe_api.get_device.side_effect = answers(
+        {
+            "device-1": device_1_response,
+            "device-2": device_data["device-2"],
+        }
+    )
 
     await setup_integration(hass, mock_config_entry)
 
@@ -258,8 +295,8 @@ async def test_remove_update_entities(
 @pytest.mark.parametrize(
     "installation_devices",
     [
-        pytest.param(ApiResponse(False, None, "Server error"), id="api_error"),
-        pytest.param(ApiResponse(True, None, None), id="garbage"),
+        pytest.param(RointeResponseError("Server error"), id="api_error"),
+        pytest.param(None, id="garbage"),
     ],
 )
 async def test_device_list_failure_and_recovery(
@@ -267,19 +304,19 @@ async def test_device_list_failure_and_recovery(
     mock_config_entry: MockConfigEntry,
     mock_rointe_api: MagicMock,
     freezer: FrozenDateTimeFactory,
-    installation_devices: ApiResponse,
+    installation_devices: Any,
 ) -> None:
     """All entities become unavailable when the device list fails, then recover."""
     await setup_integration(hass, mock_config_entry)
     working_response = mock_rointe_api.get_installation_devices.return_value
 
-    mock_rointe_api.get_installation_devices.return_value = installation_devices
+    answer(mock_rointe_api.get_installation_devices, installation_devices)
     await _refresh(hass, freezer)
 
     for entity_id in ALL_ENTITIES:
         assert hass.states.get(entity_id).state == STATE_UNAVAILABLE
 
-    mock_rointe_api.get_installation_devices.return_value = working_response
+    answer(mock_rointe_api.get_installation_devices, working_response)
     await _refresh(hass, freezer)
 
     for entity_id in ALL_ENTITIES:
@@ -297,10 +334,12 @@ async def test_device_status_failure_and_recovery(
     """A device whose status fails becomes unavailable, then recovers."""
     await setup_integration(hass, mock_config_entry)
 
-    mock_rointe_api.get_device.side_effect = {
-        "device-1": ApiResponse(False, None, "Device offline"),
-        "device-2": ApiResponse(True, device_data["device-2"], None),
-    }.get
+    mock_rointe_api.get_device.side_effect = answers(
+        {
+            "device-1": RointeResponseError("Device offline"),
+            "device-2": device_data["device-2"],
+        }
+    )
     await _refresh(hass, freezer)
 
     for entity_id in BEDROOM_ENTITIES:
@@ -327,8 +366,8 @@ async def test_energy_stats_failure_and_recovery(
     await setup_integration(hass, mock_config_entry)
     working_response = mock_rointe_api.get_latest_energy_stats.return_value
 
-    mock_rointe_api.get_latest_energy_stats.return_value = ApiResponse(
-        False, None, "No energy data"
+    mock_rointe_api.get_latest_energy_stats.side_effect = RointeResponseError(
+        "No energy data"
     )
     await _refresh(hass, freezer)
 
@@ -337,7 +376,7 @@ async def test_energy_stats_failure_and_recovery(
     assert hass.states.get(BEDROOM_TEMPERATURE).state == "21.5"
     assert hass.states.get(BEDROOM_CLIMATE).state != STATE_UNAVAILABLE
 
-    mock_rointe_api.get_latest_energy_stats.return_value = working_response
+    answer(mock_rointe_api.get_latest_energy_stats, working_response)
     await _refresh(hass, freezer)
 
     assert hass.states.get(BEDROOM_ENERGY).state == "0.6229"
@@ -403,15 +442,11 @@ async def test_new_device_on_refresh(
     freezer: FrozenDateTimeFactory,
 ) -> None:
     """A device discovered after setup gets its entities without a reload."""
-    mock_rointe_api.get_installation_devices.return_value = ApiResponse(
-        True, ["device-1"], None
-    )
+    mock_rointe_api.get_installation_devices.return_value = ["device-1"]
     await setup_integration(hass, mock_config_entry)
     assert hass.states.get(OFFICE_CLIMATE) is None
 
-    mock_rointe_api.get_installation_devices.return_value = ApiResponse(
-        True, list(DEVICE_IDS), None
-    )
+    mock_rointe_api.get_installation_devices.return_value = list(DEVICE_IDS)
     await _refresh(hass, freezer)
 
     assert hass.states.get(OFFICE_CLIMATE) is not None
@@ -503,10 +538,12 @@ async def test_migrate_device_offline_during_setup(
     _, old_entity_ids = _register_old_entities(
         mock_config_entry, device_registry, entity_registry, "device-1"
     )
-    mock_rointe_api.get_device.side_effect = {
-        "device-1": ApiResponse(False, None, "Device offline"),
-        "device-2": ApiResponse(True, device_data["device-2"], None),
-    }.get
+    mock_rointe_api.get_device.side_effect = answers(
+        {
+            "device-1": RointeResponseError("Device offline"),
+            "device-2": device_data["device-2"],
+        }
+    )
     await setup_integration(hass, mock_config_entry)
     assert entity_registry.async_get(old_entity_ids[""]).unique_id == "device-1"
 
@@ -564,3 +601,97 @@ async def test_migration_conflict(
     assert entity_registry.async_get(old_entity_ids[""]).unique_id == "device-1"
     assert hass.states.get(migrated_entry.entity_id).state != STATE_UNAVAILABLE
     assert f"Not migrating {old_entity_ids['']}" in caplog.text
+
+
+async def test_remove_device(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    mock_rointe_api: MagicMock,
+    device_registry: dr.DeviceRegistry,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Only a radiator that left the installation can be removed."""
+    await setup_integration(hass, mock_config_entry)
+    device = next(
+        device
+        for device in dr.async_entries_for_config_entry(
+            device_registry, mock_config_entry.entry_id
+        )
+        if device.name == "bedroom"
+    )
+    # A radiator that can't be read is still in the installation.
+    mock_rointe_api.get_device.side_effect = RointeResponseError("offline")
+    await _refresh(hass, freezer)
+    assert not await async_remove_config_entry_device(hass, mock_config_entry, device)
+
+    mock_rointe_api.get_installation_devices.return_value = ["device-2"]
+    await _refresh(hass, freezer)
+    assert await async_remove_config_entry_device(hass, mock_config_entry, device)
+
+    await hass.config_entries.async_unload(mock_config_entry.entry_id)
+    assert not await async_remove_config_entry_device(hass, mock_config_entry, device)
+
+
+async def test_failure_is_logged_once(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    mock_rointe_api: MagicMock,
+    device_data: dict[str, dict],
+    freezer: FrozenDateTimeFactory,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """A radiator that can't be read is logged once per outage, without its ID."""
+    await setup_integration(hass, mock_config_entry)
+
+    def warnings() -> list[str]:
+        return [
+            record.getMessage()
+            for record in caplog.records
+            if record.levelname == "WARNING" and "can't be read" in record.getMessage()
+        ]
+
+    for outage in (1, 2):
+        mock_rointe_api.get_device.side_effect = answers(
+            {**device_data, "device-1": RointeResponseError("denied")}
+        )
+        await _refresh(hass, freezer)
+        await _refresh(hass, freezer)
+        assert warnings() == ["Radiator bedroom can't be read: denied"] * outage
+
+        mock_rointe_api.get_device.side_effect = answers(device_data)
+        await _refresh(hass, freezer)
+
+
+async def test_nexa_turn_on_resumes_schedule(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    mock_rointe_api: MagicMock,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Off is manual mode on Nexa, but turning on goes back to the schedule."""
+    devices = {"serial": nexa_payload("Bedroom", mode=1)}
+    use_nexa(mock_rointe_api, INSTALLATION_ID, devices)
+    await setup_integration(hass, mock_config_entry)
+    target = {ATTR_ENTITY_ID: BEDROOM_CLIMATE}
+
+    async def store_off(*args: Any) -> None:
+        """Turn off in the cloud, as the SDK does."""
+        devices["serial"] = nexa_payload("Bedroom", mode=0, power=1, status="off")
+
+    mock_rointe_api.set_device_mode.side_effect = store_off
+
+    async def turn_off_and_on(mode_on: int) -> str:
+        """Turn off and on. Return the mode sent to turn on."""
+        devices["serial"] = nexa_payload("Bedroom", mode=mode_on)
+        await _refresh(hass, freezer)
+        await hass.services.async_call(
+            CLIMATE_DOMAIN, SERVICE_TURN_OFF, target, blocking=True
+        )
+        await _refresh(hass, freezer)
+        await hass.services.async_call(
+            CLIMATE_DOMAIN, SERVICE_TURN_ON, target, blocking=True
+        )
+        return mock_rointe_api.set_device_mode.await_args.args[1]
+
+    assert await turn_off_and_on(mode_on=1) == "auto"
+    assert await turn_off_and_on(mode_on=0) == "heat"

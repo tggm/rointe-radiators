@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from homeassistant.components.diagnostics import async_redact_data
+from homeassistant.components.diagnostics import REDACTED, async_redact_data
 from homeassistant.core import HomeAssistant
 
 from .const import CONF_INSTALLATION, CONF_PASSWORD, CONF_USERNAME
@@ -14,20 +14,52 @@ TO_REDACT = {
     CONF_USERNAME,
     CONF_PASSWORD,
     CONF_INSTALLATION,
+}
+
+# Without case or underscores: the names differ between Connect and Nexa.
+PRIVATE_FIELDS = {
+    "address",
+    "bssid",
+    "city",
+    "debugserverpath",
     "email",
     "installation",
-    "installation_id",
+    "installationid",
     "ip",
+    "latitude",
+    "localid",
+    "longitude",
     "mac",
+    "macaddress",
+    "password",
+    "refreshtoken",
+    "serial",
     "serialnumber",
-    "serial_number",
     "ssid",
+    "token",
     # The PIN of the control panel's user mode.
-    "um_password",
+    "umpassword",
     "user",
+    # Works as a password on Nexa.
     "userid",
-    "user_id",
+    "wifissid",
+    "zone",
+    "zoneid",
 }
+
+
+def _redact(value: Any) -> Any:
+    """Hide the private fields of a device, at any depth."""
+    if isinstance(value, dict):
+        return {
+            key: REDACTED
+            if item and str(key).lower().replace("_", "") in PRIVATE_FIELDS
+            else _redact(item)
+            for key, item in value.items()
+        }
+    if isinstance(value, list):
+        return [_redact(item) for item in value]
+    return value
 
 
 async def async_get_config_entry_diagnostics(
@@ -38,17 +70,26 @@ async def async_get_config_entry_diagnostics(
 
     return {
         "entry": async_redact_data(dict(entry.data), TO_REDACT),
+        # Numbered because the ID can be the serial number. Includes the devices
+        # that are not supported or have invalid data.
         "devices": {
-            device_id: {
-                "raw": async_redact_data(
-                    device_manager.raw_device_data.get(device_id, {}), TO_REDACT
-                ),
-                "energy": _energy_data(device),
-                "hass_available": device.hass_available,
-            }
-            for device_id, device in device_manager.rointe_devices.items()
+            f"device_{number}": _device_diagnostics(
+                raw, device_manager.rointe_devices.get(device_id)
+            )
+            for number, (device_id, raw) in enumerate(
+                sorted(device_manager.raw_device_data.items()), 1
+            )
         },
     }
+
+
+def _device_diagnostics(raw: dict[str, Any], device: Any) -> dict[str, Any]:
+    """Return a device as sent by Rointe, and its state if it is supported."""
+    diagnostics = {"raw": _redact(raw), "supported": device is not None}
+    if device is not None:
+        diagnostics["energy"] = _energy_data(device)
+        diagnostics["hass_available"] = device.hass_available
+    return diagnostics
 
 
 def _energy_data(device: Any) -> dict[str, Any] | None:

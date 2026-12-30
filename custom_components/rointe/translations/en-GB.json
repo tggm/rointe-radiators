@@ -2,28 +2,79 @@
     "config": {
         "step": {
             "user": {
-                "title": "Fill in your Rointe Connect or Rointe Lite information",
-                "description": "Use the email and password of your Rointe Connect or Rointe Lite app. Rointe Nexa accounts are not supported.",
+                "title": "Sign in to Rointe",
+                "description": "Choose the app you use to control your radiators, and enter its email and password. Rointe Nexa support is new and in testing.",
                 "data": {
+                    "rointe_platform": "App",
                     "rointe_username": "Email",
                     "rointe_password": "Password"
+                },
+                "data_description": {
+                    "rointe_platform": "The app you use to control your radiators.",
+                    "rointe_username": "The email of your account in that app.",
+                    "rointe_password": "The password of your account in that app."
+                }
+            },
+            "reconfigure": {
+                "title": "Change the Rointe account",
+                "description": "Use this if your account was moved to Rointe Nexa, or to use another account. Radiators with the same serial number keep their entities and history. Rointe Nexa has no energy sensors yet, and fewer settings.",
+                "data": {
+                    "rointe_platform": "App",
+                    "rointe_username": "Email",
+                    "rointe_password": "Password"
+                },
+                "data_description": {
+                    "rointe_platform": "The app you use to control your radiators.",
+                    "rointe_username": "The email of your account in that app.",
+                    "rointe_password": "The password of your account in that app."
+                }
+            },
+            "reauth_confirm": {
+                "title": "Sign in to Rointe again",
+                "description": "Rointe rejected the password of {username}. If your account was moved to Rointe Nexa, close this and use Reconfigure instead.",
+                "data": {
+                    "rointe_password": "Password"
+                },
+                "data_description": {
+                    "rointe_password": "The password of your account in that app."
                 }
             },
             "installation": {
                 "title": "Select the installation",
                 "data": {
                     "rointe_installation": "Installation"
+                },
+                "data_description": {
+                    "rointe_installation": "The home whose radiators you want to add."
                 }
+            },
+            "reconfigure_confirm": {
+                "title": "Check the radiators",
+                "description": "Nothing has changed yet. If you continue:\n\n- Keep their entities and history: {kept}\n- Added as new: {added}\n- No longer updated: {missing}\n- Could not be checked: {unread}\n\nIf a radiator is both new and no longer updated, its serial number changed: its history stays in the old entities, and automations must be changed to use the new ones."
             }
         },
         "error": {
-            "account_not_found": "No Rointe Connect or Rointe Lite account uses this email. If your account was migrated to Rointe Nexa, it is not supported by this integration.",
-            "invalid_auth": "Invalid email or password. Only Rointe Connect and Rointe Lite accounts are supported: Rointe Nexa accounts don't work with this integration.",
-            "unable_get_installations": "An error occurred while retrieving installations"
+            "account_not_found": "No account of the chosen app uses this email. If your account was moved to Rointe Nexa, choose Rointe Nexa.",
+            "invalid_auth": "Invalid email or password. Check also that you chose the right app.",
+            "unable_get_installations": "An error occurred while retrieving installations",
+            "cannot_connect": "Couldn't connect to Rointe. Try again later.",
+            "installation_not_found": "This account no longer has the installation. Use Reconfigure to choose another one.",
+            "unknown": "Unexpected error"
         },
         "abort": {
             "already_configured": "Device is already configured",
-            "no_installations": "No Rointe installations found for this account."
+            "no_installations": "No Rointe installations found for this account.",
+            "reconfigure_successful": "The account was changed.",
+            "reauth_successful": "You are signed in again.",
+            "no_supported_devices": "This installation has no supported radiators. Nothing was changed."
+        }
+    },
+    "selector": {
+        "platform": {
+            "options": {
+                "connect": "Rointe Connect or Rointe Lite",
+                "nexa": "Rointe Nexa"
+            }
         }
     },
     "entity": {

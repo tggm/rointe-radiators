@@ -3,14 +3,16 @@
 from __future__ import annotations
 
 import asyncio
-from datetime import datetime
+from collections.abc import Awaitable
+import logging
+from typing import Any
 
+from rointesdk import RointeAuthError, RointeClient, RointeError, RointePlatform
 from rointesdk.device import RointeDevice, ScheduleMode
 from rointesdk.dto import EnergyConsumptionData
-from rointesdk.rointe_api import ApiResponse, RointeAPI
 
 from homeassistant.components.climate import PRESET_COMFORT, PRESET_ECO, HVACMode
-from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers.update_coordinator import UpdateFailed
 
 from .const import (
@@ -53,144 +55,123 @@ def has_user_mode(device: RointeDevice) -> bool:
 class RointeDeviceManager:
     """Device Manager."""
 
-    def __init__(
-        self,
-        username: str,
-        password: str,
-        installation_id: str,
-        hass: HomeAssistant,
-        rointe_api: RointeAPI,
-    ) -> None:
+    def __init__(self, installation_id: str, client: RointeClient) -> None:
         """Initialize the device manager."""
-        self.username = username
-        self.password = password
         self.installation_id = installation_id
-        self.rointe_api = rointe_api
-
-        self.hass = hass
-        self.auth_token = None
-        self.auth_token_expire_date: datetime | None = None
+        self.client = client
 
         self.rointe_devices: dict[str, RointeDevice] = {}
         # Last raw API response per device, for diagnostics.
         self.raw_device_data: dict[str, dict] = {}
+        # IDs in the installation, including devices that can't be read.
+        self.listed_devices: set[str] = set()
+
+        self._failing_devices: set[str] = set()
+        # Nexa devices turned off here while following their schedule.
+        self._auto_when_on: set[str] = set()
 
     async def update(self) -> dict[str, RointeDevice]:
         """Update the devices of the user's installation.
 
         Returns all known devices. Raises UpdateFailed if the device list can't be
-        retrieved.
+        retrieved, and ConfigEntryAuthFailed if the account's password changed.
         """
 
         LOGGER.debug("Device manager updating")
 
-        installation_devices_response: ApiResponse = (
-            await self.hass.async_add_executor_job(
-                self.rointe_api.get_installation_devices, self.installation_id
+        try:
+            device_ids = await self.client.get_installation_devices(
+                self.installation_id
             )
-        )
-
-        if not installation_devices_response.success:
+            self.listed_devices = set(device_ids)
+            await asyncio.gather(*(self._update_device(id_) for id_ in device_ids))
+        except RointeAuthError as err:
+            raise ConfigEntryAuthFailed(str(err)) from err
+        except RointeError as err:
             raise UpdateFailed(
-                "Unable to get the installation's devices: "
-                f"{installation_devices_response.error_message}"
-            )
-
-        user_device_ids: list[str] = installation_devices_response.data
-
-        # device_id -> (base data future, energy data future)
-        device_data_futures: dict[str, tuple[asyncio.Future, asyncio.Future]] = {}
-        pending_futures: list[asyncio.Future] = []
-
-        # Dispatch API calls for all devices, in all zones. Each device requires a call
-        # to retrieve its base data and another one for energy data.
-        for device_id in user_device_ids:
-            LOGGER.debug("Found device ID: %s", device_id)
-            futures = (
-                self.hass.async_add_executor_job(self.rointe_api.get_device, device_id),
-                self.hass.async_add_executor_job(
-                    self.rointe_api.get_latest_energy_stats, device_id
-                ),
-            )
-
-            pending_futures.extend([futures[0], futures[1]])
-            device_data_futures[device_id] = futures
-
-        # Gather all futures.
-        await asyncio.gather(*pending_futures)
-
-        # Process all completed device data futures.
-        for device_id, device_futures in device_data_futures.items():
-            base_data_response: ApiResponse = device_futures[0].result()
-            energy_data_response: ApiResponse = device_futures[1].result()
-
-            try:
-                new_device = await self._process_api_data(
-                    base_data_response, device_id, energy_data_response
-                )
-            except (KeyError, TypeError, ValueError) as err:
-                LOGGER.warning("Invalid data for device %s: %r", device_id, err)
-                if device_id in self.rointe_devices:
-                    self.rointe_devices[device_id].hass_available = False
-                continue
-
-            if new_device:
-                self.rointe_devices[device_id] = new_device
+                f"Unable to get the installation's devices: {err}"
+            ) from err
 
         return self.rointe_devices
 
-    async def _process_api_data(
-        self,
-        base_data_response: ApiResponse,
-        device_id: str,
-        energy_data_response: ApiResponse,
-    ) -> RointeDevice | None:
-        """Process the data related to a single device."""
+    async def _update_device(self, device_id: str) -> None:
+        """Update a device, or mark it as unavailable if its data can't be read."""
+        payload, energy_data = await asyncio.gather(
+            self.client.get_device(device_id),
+            self.client.get_latest_energy_stats(device_id),
+            return_exceptions=True,
+        )
 
-        LOGGER.debug("Processing data for device ID: %s", device_id)
+        for result in (payload, energy_data):
+            # Other errors are not expected: let them show up.
+            if isinstance(result, BaseException) and (
+                isinstance(result, RointeAuthError)
+                or not isinstance(result, RointeError)
+            ):
+                raise result
 
-        if base_data_response.success:
-            base_data = base_data_response.data
-        else:
-            LOGGER.warning(
-                "Failed getting device status for %s. Error: %s",
-                device_id,
-                base_data_response.error_message,
-            )
+        if isinstance(payload, BaseException):
+            self._set_failed(device_id, f"can't be read: {payload}")
+            return
 
-            # Mark the device as unavailable on our existing devices cache.
-            if device_id in self.rointe_devices:
-                self.rointe_devices[device_id].hass_available = False
-
-            return None
-
-        if energy_data_response.success:
-            energy_data = energy_data_response.data
-        else:
+        if isinstance(energy_data, BaseException):
+            LOGGER.debug("No energy data for %s: %s", device_id, energy_data)
             energy_data = None
 
-        return self._add_or_update_device(base_data, energy_data, device_id)
+        try:
+            device = self._add_or_update_device(payload, energy_data, device_id)
+        except (KeyError, TypeError, ValueError, RointeError) as err:
+            self._set_failed(device_id, f"has invalid data: {err!r}")
+            return
+
+        if device:
+            self.rointe_devices[device_id] = device
+
+    def _set_failed(self, device_id: str, problem: str) -> None:
+        """Mark a device as unavailable. Log it once, until it works again."""
+        level = logging.DEBUG if device_id in self._failing_devices else logging.WARNING
+        self._failing_devices.add(device_id)
+
+        device = self.rointe_devices.get(device_id)
+        if device:
+            device.hass_available = False
+        # The ID can be the serial number, and logs are shared in public.
+        name = device.name if device else f"with ID ending in {device_id[-4:]}"
+        LOGGER.log(level, "Radiator %s %s", name, problem)
+
+    def can_set(self, setting: str) -> bool:
+        """Return True if the account's platform can change a setting."""
+        return setting in self.client.writable_settings
+
+    async def _send(self, description: str, command: Awaitable[Any]) -> bool:
+        """Send a command. Return False if Rointe did not accept it."""
+        try:
+            await command
+        except RointeError as err:
+            LOGGER.debug("%s failed: %s", description, err)
+            return False
+        return True
 
     def _add_or_update_device(
         self,
-        device_data,
-        energy_stats: EnergyConsumptionData,
+        payload: dict[str, Any],
+        energy_stats: EnergyConsumptionData | None,
         device_id: str,
-    ) -> RointeDevice:
+    ) -> RointeDevice | None:
         """Process a device from the API and add or update it.
 
         Return the device if it's new or None if it's an existing one.
         """
 
+        # Kept first: it explains any problem below.
+        self.raw_device_data[device_id] = payload
+
+        device_data = self.client.normalize_device(device_id, payload)
         device_data_data = device_data.get("data", None)
 
         if not device_data_data:
-            LOGGER.warning("Device ID %s has no valid data", device_id)
-            if device_id in self.rointe_devices:
-                self.rointe_devices[device_id].hass_available = False
+            self._set_failed(device_id, "has no data")
             return None
-
-        self.raw_device_data[device_id] = device_data
 
         # Existing device, update it.
         if device_id in self.rointe_devices:
@@ -201,6 +182,9 @@ class RointeDeviceManager:
                 target_device.hass_available = True
 
             target_device.update_data(device_data, energy_stats, None)
+            self._failing_devices.discard(device_id)
+            if target_device.power:
+                self._auto_when_on.discard(device_id)
 
             LOGGER.debug(
                 "Updating existing device [%s]",
@@ -213,7 +197,9 @@ class RointeDeviceManager:
         device_type = device_data["data"]["type"]
 
         if device_type not in ROINTE_SUPPORTED_DEVICES:
-            LOGGER.warning("Ignoring Rointe device of type %s", device_type)
+            if device_id not in self._failing_devices:
+                LOGGER.warning("Ignoring Rointe device of type %s", device_type)
+                self._failing_devices.add(device_id)
             return None
 
         firmware_data = device_data.get("firmware", None)
@@ -253,7 +239,10 @@ class RointeDeviceManager:
             return await self._set_device_preset(device, arg)
 
         if command == RointeCommand.TURN_ON:
-            if device.mode == RointeOperationMode.AUTO:
+            if (
+                device.mode == RointeOperationMode.AUTO
+                or device.id in self._auto_when_on
+            ):
                 return await self._set_device_mode(device, HVACMode.AUTO)
             arg = HVACMode.HEAT
 
@@ -269,12 +258,9 @@ class RointeDeviceManager:
     async def _set_device_temp(self, device: RointeDevice, new_temp: float) -> bool:
         """Set device temperature."""
 
-        result: ApiResponse = await self.hass.async_add_executor_job(
-            self.rointe_api.set_device_temp, device, new_temp
-        )
-
-        if not result.success:
-            LOGGER.debug("_set_device_temp failed: %s", result.error_message)
+        if not await self._send(
+            "set_device_temp", self.client.set_device_temp(device, new_temp)
+        ):
             return False
 
         # Update the device internal status
@@ -298,16 +284,19 @@ class RointeDeviceManager:
     ) -> bool:
         """Set the device hvac mode, with an optional target for heat mode."""
 
-        result = await self.hass.async_add_executor_job(
-            self.rointe_api.set_device_mode, device, hvac_mode, temp
-        )
-
-        if not result.success:
-            LOGGER.debug("_set_device_mode failed: %s", result.error_message)
+        if not await self._send(
+            "set_device_mode", self.client.set_device_mode(device, hvac_mode, temp)
+        ):
             return False
 
         # Update the device's internal status
         if hvac_mode == HVACMode.OFF:
+            # Off is also manual mode on Nexa, so the schedule must be remembered.
+            if (
+                self.client.platform is RointePlatform.NEXA
+                and device.mode == RointeOperationMode.AUTO
+            ):
+                self._auto_when_on.add(device.id)
             device.power = False
             device.preset = HVACMode.OFF
 
@@ -319,7 +308,7 @@ class RointeDeviceManager:
 
         elif hvac_mode == HVACMode.AUTO:
             current_mode: ScheduleMode = device.get_current_schedule_mode(
-                self.rointe_api.time_zone
+                self.client.time_zone
             )
 
             # Set the appropriate temperature and preset according to the schedule.
@@ -345,12 +334,10 @@ class RointeDeviceManager:
     ) -> bool:
         """Set the comfort or eco temperature."""
 
-        result: ApiResponse = await self.hass.async_add_executor_job(
-            self.rointe_api.set_device_preset_temp, device, preset, temp
-        )
-
-        if not result.success:
-            LOGGER.debug("set_preset_temp failed: %s", result.error_message)
+        if not await self._send(
+            "set_device_preset_temp",
+            self.client.set_device_preset_temp(device, preset, temp),
+        ):
             return False
 
         # Same rule as the SDK: a radiator running the preset gets the new target.
@@ -369,12 +356,9 @@ class RointeDeviceManager:
     ) -> bool:
         """Change a setting, named as its device attribute and API field."""
 
-        result: ApiResponse = await self.hass.async_add_executor_job(
-            self.rointe_api.set_device_setting, device, setting, value
-        )
-
-        if not result.success:
-            LOGGER.debug("set_setting %s failed: %s", setting, result.error_message)
+        if not await self._send(
+            "set_device_setting", self.client.set_device_setting(device, setting, value)
+        ):
             return False
 
         setattr(device, setting, value)
@@ -389,16 +373,16 @@ class RointeDeviceManager:
     ) -> bool:
         """Turn user mode on or off, optionally with new limits."""
 
-        result: ApiResponse = await self.hass.async_add_executor_job(
-            self.rointe_api.set_device_user_mode, device, enabled, min_temp, max_temp
-        )
-
-        if not result.success:
-            LOGGER.debug("set_user_mode failed: %s", result.error_message)
+        try:
+            sent = await self.client.set_device_user_mode(
+                device, enabled, min_temp, max_temp
+            )
+        except RointeError as err:
+            LOGGER.debug("set_device_user_mode failed: %s", err)
             return False
 
         # The SDK moved the target, eco and comfort into the user mode range.
-        for field, value in result.data.items():
+        for field, value in sent.items():
             setattr(device, USER_MODE_ATTRIBUTES[field], value)
 
         return True
@@ -406,12 +390,9 @@ class RointeDeviceManager:
     async def _set_device_preset(self, device: RointeDevice, preset: str) -> bool:
         """Set device preset mode."""
 
-        result = await self.hass.async_add_executor_job(
-            self.rointe_api.set_device_preset, device, preset
-        )
-
-        if not result.success:
-            LOGGER.debug("_set_device_preset failed: %s", result.error_message)
+        if not await self._send(
+            "set_device_preset", self.client.set_device_preset(device, preset)
+        ):
             return False
 
         # Update the device internal status

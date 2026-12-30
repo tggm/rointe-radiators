@@ -2,28 +2,79 @@
     "config": {
         "step": {
             "user": {
-                "title": "Introduce los datos de tu cuenta Rointe Connect o Rointe Lite",
-                "description": "Usa el correo electrónico y la contraseña de la app Rointe Connect o Rointe Lite. Las cuentas Rointe Nexa no son compatibles.",
+                "title": "Inicia sesión en Rointe",
+                "description": "Elige la app con la que controlas tus radiadores e introduce su correo electrónico y contraseña. La compatibilidad con Rointe Nexa es nueva y está en pruebas.",
                 "data": {
+                    "rointe_platform": "App",
                     "rointe_username": "Correo electrónico",
                     "rointe_password": "Contraseña"
+                },
+                "data_description": {
+                    "rointe_platform": "La app con la que controlas tus radiadores.",
+                    "rointe_username": "El correo electrónico de tu cuenta en esa app.",
+                    "rointe_password": "La contraseña de tu cuenta en esa app."
+                }
+            },
+            "reconfigure": {
+                "title": "Cambiar la cuenta de Rointe",
+                "description": "Úsalo si tu cuenta se migró a Rointe Nexa o si quieres usar otra cuenta. Los radiadores con el mismo número de serie conservan sus entidades y su historial. Rointe Nexa todavía no tiene sensores de energía y tiene menos ajustes.",
+                "data": {
+                    "rointe_platform": "App",
+                    "rointe_username": "Correo electrónico",
+                    "rointe_password": "Contraseña"
+                },
+                "data_description": {
+                    "rointe_platform": "La app con la que controlas tus radiadores.",
+                    "rointe_username": "El correo electrónico de tu cuenta en esa app.",
+                    "rointe_password": "La contraseña de tu cuenta en esa app."
+                }
+            },
+            "reauth_confirm": {
+                "title": "Vuelve a iniciar sesión en Rointe",
+                "description": "Rointe ha rechazado la contraseña de {username}. Si tu cuenta se migró a Rointe Nexa, cierra esto y usa Reconfigurar.",
+                "data": {
+                    "rointe_password": "Contraseña"
+                },
+                "data_description": {
+                    "rointe_password": "La contraseña de tu cuenta en esa app."
                 }
             },
             "installation": {
                 "title": "Selecciona la instalación",
                 "data": {
                     "rointe_installation": "Instalación"
+                },
+                "data_description": {
+                    "rointe_installation": "La casa cuyos radiadores quieres añadir."
                 }
+            },
+            "reconfigure_confirm": {
+                "title": "Comprueba los radiadores",
+                "description": "Todavía no se ha cambiado nada. Si continúas:\n\n- Conservan sus entidades y su historial: {kept}\n- Se añaden como nuevos: {added}\n- Dejan de actualizarse: {missing}\n- No se han podido comprobar: {unread}\n\nSi un radiador aparece como nuevo y también como no actualizado, su número de serie ha cambiado: el historial se queda en las entidades antiguas y las automatizaciones deben usar las nuevas."
             }
         },
         "error": {
-            "account_not_found": "Ninguna cuenta Rointe Connect o Rointe Lite usa este correo electrónico. Si tu cuenta se migró a Rointe Nexa, esta integración no es compatible con ella.",
-            "invalid_auth": "Correo electrónico o contraseña no válidos. Solo se admiten cuentas Rointe Connect y Rointe Lite: las cuentas Rointe Nexa no funcionan con esta integración.",
-            "unable_get_installations": "Se ha producido un error al obtener las instalaciones"
+            "account_not_found": "Ninguna cuenta de la app elegida usa este correo electrónico. Si tu cuenta se migró a Rointe Nexa, elige Rointe Nexa.",
+            "invalid_auth": "Correo electrónico o contraseña no válidos. Comprueba también que has elegido la app correcta.",
+            "unable_get_installations": "Se ha producido un error al obtener las instalaciones",
+            "cannot_connect": "No se ha podido conectar con Rointe. Inténtalo más tarde.",
+            "installation_not_found": "Esta cuenta ya no tiene la instalación. Usa Reconfigurar para elegir otra.",
+            "unknown": "Error inesperado"
         },
         "abort": {
             "already_configured": "El dispositivo ya está configurado",
-            "no_installations": "No se han encontrado instalaciones Rointe en esta cuenta."
+            "no_installations": "No se han encontrado instalaciones Rointe en esta cuenta.",
+            "reconfigure_successful": "Se ha cambiado la cuenta.",
+            "reauth_successful": "Has vuelto a iniciar sesión.",
+            "no_supported_devices": "Esta instalación no tiene radiadores compatibles. No se ha cambiado nada."
+        }
+    },
+    "selector": {
+        "platform": {
+            "options": {
+                "connect": "Rointe Connect o Rointe Lite",
+                "nexa": "Rointe Nexa"
+            }
         }
     },
     "entity": {

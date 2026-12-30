@@ -139,6 +139,9 @@ SENSOR_DESCRIPTIONS = [
     ),
 ]
 
+# Sensors that read the hourly energy records.
+ENERGY_SENSORS = ("energy_consumption", "power")
+
 
 async def async_setup_entry(
     hass: HomeAssistant,
@@ -155,6 +158,10 @@ async def async_setup_entry(
             RointeGenericSensor(device, coordinator, description)
             for description in SENSOR_DESCRIPTIONS
             if description.exists_fn(device)
+            and (
+                description.key not in ENERGY_SENSORS
+                or coordinator.device_manager.client.supports_energy
+            )
         ],
     )
 

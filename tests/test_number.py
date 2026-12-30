@@ -6,7 +6,7 @@ from unittest.mock import ANY, MagicMock, patch
 
 import pytest
 from pytest_homeassistant.common import MockConfigEntry, snapshot_platform
-from rointesdk.rointe_api import ApiResponse
+from rointesdk import RointeResponseError
 from syrupy.assertion import SnapshotAssertion
 
 from homeassistant.components.climate import ATTR_TEMPERATURE
@@ -121,9 +121,7 @@ async def test_set_preset_temperature_failure(
 ) -> None:
     """A rejected change raises and keeps the old value."""
     await setup_integration(hass, mock_config_entry)
-    mock_rointe_api.set_device_preset_temp.return_value = ApiResponse(
-        False, None, "error"
-    )
+    mock_rointe_api.set_device_preset_temp.side_effect = RointeResponseError("error")
 
     with pytest.raises(
         HomeAssistantError, match="Failed to change a setting of office"

@@ -1,3 +1,4 @@
 pytest-homeassistant==2026.12.4
 pytest-cov
-rointe-sdk==1.10.0
+# Until 2.0.0b1 is on PyPI, install the SDK from a local checkout: uv pip install -e ../rointe-sdk
+rointe-sdk==2.0.0b1

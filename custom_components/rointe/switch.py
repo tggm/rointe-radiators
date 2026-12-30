@@ -84,6 +84,7 @@ async def async_setup_entry(
             RointeSettingSwitch(device, coordinator, description)
             for description in SWITCH_DESCRIPTIONS
             if description.exists_fn(device)
+            and coordinator.device_manager.can_set(description.setting)
         ],
     )
 

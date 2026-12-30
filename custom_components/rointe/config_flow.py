@@ -2,12 +2,24 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any
+from collections.abc import Mapping
+from typing import Any
 
-from rointesdk.rointe_api import RointeAPI
+from rointesdk import (
+    RointeAccountNotFoundError,
+    RointeAuthError,
+    RointeError,
+    RointePlatform,
+    create_client,
+)
 import voluptuous as vol
 
-from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
+from homeassistant.config_entries import (
+    SOURCE_RECONFIGURE,
+    ConfigFlow,
+    ConfigFlowResult,
+)
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
 import homeassistant.helpers.config_validation as cv
 from homeassistant.helpers.selector import (
     SelectOptionDict,
@@ -16,14 +28,31 @@ from homeassistant.helpers.selector import (
     SelectSelectorMode,
 )
 
-from .const import CONF_INSTALLATION, CONF_PASSWORD, CONF_USERNAME, DOMAIN, LOGGER
+from .const import (
+    CONF_INSTALLATION,
+    CONF_PASSWORD,
+    CONF_PLATFORM,
+    CONF_USERNAME,
+    DOMAIN,
+    LOGGER,
+)
 
 STEP_USER_DATA_SCHEMA = vol.Schema(
     {
+        vol.Required(CONF_PLATFORM, default=RointePlatform.CONNECT.value): (
+            SelectSelector(
+                SelectSelectorConfig(
+                    options=[platform.value for platform in RointePlatform],
+                    mode=SelectSelectorMode.LIST,
+                    translation_key="platform",
+                )
+            )
+        ),
         vol.Required(CONF_USERNAME): cv.string,
         vol.Required(CONF_PASSWORD): cv.string,
     }
 )
+STEP_REAUTH_DATA_SCHEMA = vol.Schema({vol.Required(CONF_PASSWORD): cv.string})
 
 
 class RointeConfigFlow(ConfigFlow, domain=DOMAIN):
@@ -33,82 +62,97 @@ class RointeConfigFlow(ConfigFlow, domain=DOMAIN):
 
     def __init__(self) -> None:
         """Config flow init."""
-        self.step_user_data: dict[str, Any] | None = None
-        self.step_user_installations: dict[str, Any] | None = None
+        self._account: dict[str, Any] = {}
+        self._installations: dict[str, str] = {}
+
+    async def _async_check_account(self, account: Mapping[str, Any]) -> str | None:
+        """Log in and get the installations. Return an error code if it fails.
+
+        The only place that picks the platform.
+        """
+        client = create_client(
+            account.get(CONF_PLATFORM, RointePlatform.CONNECT),
+            async_get_clientsession(self.hass),
+            account[CONF_USERNAME],
+            account[CONF_PASSWORD],
+        )
+
+        try:
+            await client.login()
+        except RointeAccountNotFoundError:
+            return "account_not_found"
+        except RointeAuthError:
+            return "invalid_auth"
+        except RointeError as err:
+            LOGGER.error("Error logging in to Rointe: %s", err)
+            return "cannot_connect"
+
+        try:
+            self._installations = await client.get_installations()
+        except RointeError as err:
+            LOGGER.error("Error retrieving installations: %s", err)
+            return "unable_get_installations"
+
+        return None
 
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """Step: User credentials validation."""
+        """Step: account platform and credentials."""
+        return await self._async_step_account("user", user_input, {})
 
-        if user_input is None:
-            return self.async_show_form(
-                step_id="user", data_schema=STEP_USER_DATA_SCHEMA
-            )
-
-        LOGGER.debug("Initializing Rointe API")
-        rointe_api = RointeAPI(user_input[CONF_USERNAME], user_input[CONF_PASSWORD])
-        LOGGER.debug("Rointe API initialized")
-
-        login_error_code = await self.hass.async_add_executor_job(
-            rointe_api.initialize_authentication
+    async def async_step_reconfigure(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Step: change the account, for example after moving it to Rointe Nexa."""
+        entry = self._get_reconfigure_entry()
+        return await self._async_step_account(
+            "reconfigure",
+            user_input,
+            {
+                CONF_PLATFORM: entry.data.get(
+                    CONF_PLATFORM, RointePlatform.CONNECT.value
+                ),
+                CONF_USERNAME: entry.data[CONF_USERNAME],
+            },
         )
 
-        if not login_error_code.success or not rointe_api.is_logged_in():
-            LOGGER.error(
-                "Error during authentication: %s", login_error_code.error_message
-            )
-            error = (
-                "account_not_found"
-                if "EMAIL_NOT_FOUND" in (login_error_code.error_message or "")
-                else "invalid_auth"
-            )
-            return self.async_show_form(
-                step_id="user",
-                data_schema=STEP_USER_DATA_SCHEMA,
-                errors={"base": error},
-            )
+    async def _async_step_account(
+        self,
+        step_id: str,
+        user_input: dict[str, Any] | None,
+        suggested_values: dict[str, Any],
+    ) -> ConfigFlowResult:
+        """Ask for an account until it works, then for its installation."""
+        errors: dict[str, str] = {}
 
-        LOGGER.debug("Logged in successfully. Retrieving installations")
-        installations_response = await self.hass.async_add_executor_job(
-            rointe_api.get_installations
+        if user_input is not None:
+            if error := await self._async_check_account(user_input):
+                errors["base"] = error
+                suggested_values = user_input
+            else:
+                self._account = user_input
+                return await self.async_step_installation()
+
+        return self.async_show_form(
+            step_id=step_id,
+            data_schema=self.add_suggested_values_to_schema(
+                STEP_USER_DATA_SCHEMA, suggested_values
+            ),
+            errors=errors,
         )
-        LOGGER.debug("Installations retrieved")
-
-        if not installations_response.success:
-            LOGGER.error(
-                "Error retrieving installations: %s",
-                installations_response.error_message,
-            )
-
-            return self.async_show_form(
-                step_id="user",
-                data_schema=STEP_USER_DATA_SCHEMA,
-                errors={"base": "unable_get_installations"},
-            )
-
-        installations = installations_response.data
-
-        # If we get this far then we have logged in and determined the local_id. Go the next step.
-        self.step_user_data = user_input
-        self.step_user_installations = installations
-
-        return await self.async_step_installation()
 
     async def async_step_installation(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         """Select the installation."""
         if not user_input:
-            if not self.step_user_installations:
+            if not self._installations:
                 return self.async_abort(reason="no_installations")
 
             installation_choices = [
-                SelectOptionDict(
-                    value=key,
-                    label=f"{location}",
-                )
-                for key, location in self.step_user_installations.items()
+                SelectOptionDict(value=key, label=name)
+                for key, name in self._installations.items()
             ]
 
             return self.async_show_form(
@@ -125,25 +169,54 @@ class RointeConfigFlow(ConfigFlow, domain=DOMAIN):
                 ),
             )
 
-        if TYPE_CHECKING:
-            assert self.step_user_data is not None
-            assert self.step_user_installations is not None
+        installation_id = user_input[CONF_INSTALLATION]
+        data = {**self._account, CONF_INSTALLATION: installation_id}
+        entry = await self.async_set_unique_id(installation_id)
 
-        # check if this installation has already been added.
-        await self.async_set_unique_id(user_input[CONF_INSTALLATION])
+        if self.source == SOURCE_RECONFIGURE:
+            # The installation can be the entry's own, but not another entry's.
+            reconfigure_entry = self._get_reconfigure_entry()
+            if entry and entry.entry_id != reconfigure_entry.entry_id:
+                return self.async_abort(reason="already_configured")
+
+            # Radiators are identified by serial number, so their entities and
+            # history stay if the new account reports the same ones.
+            return self.async_update_reload_and_abort(
+                reconfigure_entry, unique_id=installation_id, data=data
+            )
+
         self._abort_if_unique_id_configured()
-
-        user_data = {
-            CONF_INSTALLATION: user_input[CONF_INSTALLATION],
-            CONF_USERNAME: self.step_user_data[CONF_USERNAME],
-            CONF_PASSWORD: self.step_user_data[CONF_PASSWORD],
-        }
-
-        LOGGER.debug(
-            "Config flow completed for zone [%s]", user_data[CONF_INSTALLATION]
+        return self.async_create_entry(
+            title=self._installations[installation_id], data=data
         )
 
-        return self.async_create_entry(
-            title=self.step_user_installations[user_input[CONF_INSTALLATION]],
-            data=user_data,
+    async def async_step_reauth(
+        self, entry_data: Mapping[str, Any]
+    ) -> ConfigFlowResult:
+        """Start a new login after Rointe rejected the password."""
+        return await self.async_step_reauth_confirm()
+
+    async def async_step_reauth_confirm(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Ask for the account's new password."""
+        entry = self._get_reauth_entry()
+        errors: dict[str, str] = {}
+
+        if user_input is not None:
+            account = {**entry.data, **user_input}
+            if error := await self._async_check_account(account):
+                errors["base"] = error
+            elif entry.data[CONF_INSTALLATION] not in self._installations:
+                errors["base"] = "installation_not_found"
+            else:
+                return self.async_update_reload_and_abort(
+                    entry, data_updates=user_input
+                )
+
+        return self.async_show_form(
+            step_id="reauth_confirm",
+            data_schema=STEP_REAUTH_DATA_SCHEMA,
+            errors=errors,
+            description_placeholders={"username": entry.data[CONF_USERNAME]},
         )

@@ -6,7 +6,7 @@ from unittest.mock import ANY, MagicMock, patch
 
 import pytest
 from pytest_homeassistant.common import MockConfigEntry, snapshot_platform
-from rointesdk.rointe_api import ApiResponse
+from rointesdk import RointeResponseError
 from syrupy.assertion import SnapshotAssertion
 
 from homeassistant.components.select import (
@@ -102,7 +102,7 @@ async def test_select_color_failure(
 ) -> None:
     """A rejected change raises and keeps the old color."""
     await setup_integration(hass, mock_config_entry)
-    mock_rointe_api.set_device_setting.return_value = ApiResponse(False, None, "error")
+    mock_rointe_api.set_device_setting.side_effect = RointeResponseError("error")
 
     with pytest.raises(
         HomeAssistantError, match="Failed to change a setting of office"

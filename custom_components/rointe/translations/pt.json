@@ -2,10 +2,27 @@
     "config": {
         "step": {
             "user": {
-                "title": "Introduza os dados da sua conta Rointe Connect ou Rointe Lite",
-                "description": "Use o email e a palavra-passe da app Rointe Connect ou Rointe Lite. As contas Rointe Nexa não são suportadas.",
+                "title": "Iniciar sessão na Rointe",
+                "description": "Escolha a app com que controla os seus radiadores e introduza o respetivo email e palavra-passe. O suporte para a Rointe Nexa é novo e está em testes.",
                 "data": {
+                    "rointe_platform": "App",
                     "rointe_username": "Email",
+                    "rointe_password": "Palavra-passe"
+                }
+            },
+            "reconfigure": {
+                "title": "Mudar a conta Rointe",
+                "description": "Use esta opção se a sua conta foi migrada para a Rointe Nexa ou se quiser usar outra conta. Os radiadores com o mesmo número de série mantêm as entidades e o histórico.",
+                "data": {
+                    "rointe_platform": "App",
+                    "rointe_username": "Email",
+                    "rointe_password": "Palavra-passe"
+                }
+            },
+            "reauth_confirm": {
+                "title": "Iniciar sessão novamente na Rointe",
+                "description": "A Rointe recusou a palavra-passe de {username}. Se a sua conta foi migrada para a Rointe Nexa, feche esta janela e use Reconfigurar.",
+                "data": {
                     "rointe_password": "Palavra-passe"
                 }
             },
@@ -17,13 +34,25 @@
             }
         },
         "error": {
-            "account_not_found": "Nenhuma conta Rointe Connect ou Rointe Lite usa este email. Se a sua conta foi migrada para a Rointe Nexa, não é suportada por esta integração.",
-            "invalid_auth": "Email ou palavra-passe inválidos. Só são suportadas contas Rointe Connect e Rointe Lite: as contas Rointe Nexa não funcionam com esta integração.",
-            "unable_get_installations": "Ocorreu um erro ao obter as instalações"
+            "account_not_found": "Nenhuma conta da app escolhida usa este email. Se a sua conta foi migrada para a Rointe Nexa, escolha Rointe Nexa.",
+            "invalid_auth": "Email ou palavra-passe inválidos. Verifique também se escolheu a app certa.",
+            "unable_get_installations": "Ocorreu um erro ao obter as instalações",
+            "cannot_connect": "Não foi possível ligar à Rointe. Tente mais tarde.",
+            "installation_not_found": "Esta conta já não tem a instalação. Use Reconfigurar para escolher outra."
         },
         "abort": {
             "already_configured": "O dispositivo já está configurado",
-            "no_installations": "Não foram encontradas instalações Rointe nesta conta."
+            "no_installations": "Não foram encontradas instalações Rointe nesta conta.",
+            "reconfigure_successful": "A conta foi alterada.",
+            "reauth_successful": "Sessão iniciada novamente."
+        }
+    },
+    "selector": {
+        "platform": {
+            "options": {
+                "connect": "Rointe Connect ou Rointe Lite",
+                "nexa": "Rointe Nexa"
+            }
         }
     },
     "entity": {

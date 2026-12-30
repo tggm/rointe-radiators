@@ -18,6 +18,7 @@ PLATFORMS: list[Platform] = [
 ]
 CONF_USERNAME = "rointe_username"
 CONF_PASSWORD = "rointe_password"
+CONF_PLATFORM = "rointe_platform"
 CONF_INSTALLATION = "rointe_installation"
 
 ROINTE_MANUFACTURER = "Rointe"

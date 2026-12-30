@@ -52,6 +52,8 @@ class RointeNumberEntityDescription(NumberEntityDescription):
     limits_fn: Callable[[RointeDevice], tuple[float, float]]
     set_fn: Callable[[RointeDeviceManager, RointeDevice, float], Awaitable[bool]]
     exists_fn: Callable[[RointeDevice], bool] = lambda radiator: True
+    # The setting it needs, for those not every platform can change.
+    setting: str | None = None
 
 
 NUMBER_DESCRIPTIONS = [
@@ -82,6 +84,7 @@ NUMBER_DESCRIPTIONS = [
             radiator, radiator.user_mode, min_temp=value
         ),
         exists_fn=has_user_mode,
+        setting="user_mode",
     ),
     RointeNumberEntityDescription(
         key="user_mode_max_temperature",
@@ -92,6 +95,7 @@ NUMBER_DESCRIPTIONS = [
             radiator, radiator.user_mode, max_temp=value
         ),
         exists_fn=has_user_mode,
+        setting="user_mode",
     ),
     RointeNumberEntityDescription(
         key="display_brightness",
@@ -105,6 +109,7 @@ NUMBER_DESCRIPTIONS = [
             radiator, "backlight_on", int(value)
         ),
         exists_fn=lambda radiator: radiator.backlight_on is not None,
+        setting="backlight_on",
     ),
     RointeNumberEntityDescription(
         key="display_standby_brightness",
@@ -118,6 +123,7 @@ NUMBER_DESCRIPTIONS = [
             radiator, "backlight", int(value)
         ),
         exists_fn=lambda radiator: radiator.backlight is not None,
+        setting="backlight",
     ),
 ]
 
@@ -137,6 +143,10 @@ async def async_setup_entry(
             RointeNumber(device, coordinator, description)
             for description in NUMBER_DESCRIPTIONS
             if description.exists_fn(device)
+            and (
+                description.setting is None
+                or coordinator.device_manager.can_set(description.setting)
+            )
         ],
     )
 

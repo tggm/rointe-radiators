@@ -7,7 +7,7 @@ from unittest.mock import MagicMock, patch
 from freezegun.api import FrozenDateTimeFactory
 import pytest
 from pytest_homeassistant.common import MockConfigEntry, snapshot_platform
-from rointesdk.rointe_api import ApiResponse
+from rointesdk import RointeResponseError
 from syrupy.assertion import SnapshotAssertion
 
 from homeassistant.components.sensor import (
@@ -30,6 +30,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 
 from . import setup_integration
+from .conftest import answer
 
 BEDROOM_TEMPERATURE = "sensor.bedroom_current_temperature"
 BEDROOM_ENERGY = "sensor.bedroom_energy_consumption"
@@ -114,18 +115,18 @@ async def test_power_sensor(
 @pytest.mark.parametrize(
     "energy_response",
     [
-        pytest.param(ApiResponse(False, None, "No energy data"), id="api_error"),
-        pytest.param(ApiResponse(True, None, None), id="no_data"),
+        pytest.param(RointeResponseError("No energy data"), id="api_error"),
+        pytest.param(None, id="no_data"),
     ],
 )
 async def test_energy_sensors_without_energy_stats(
     hass: HomeAssistant,
     mock_config_entry: MockConfigEntry,
     mock_rointe_api: MagicMock,
-    energy_response: ApiResponse,
+    energy_response: Any,
 ) -> None:
     """Energy sensors are unknown when there are no energy stats."""
-    mock_rointe_api.get_latest_energy_stats.return_value = energy_response
+    answer(mock_rointe_api.get_latest_energy_stats, energy_response)
 
     await setup_integration(hass, mock_config_entry)
 

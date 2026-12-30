@@ -45,7 +45,7 @@ async def async_setup_entry(
         async_add_entities,
         lambda device: (
             [RointeDisplayColor(device, coordinator)]
-            if device.color is not None
+            if device.color is not None and coordinator.device_manager.can_set("color")
             else []
         ),
     )

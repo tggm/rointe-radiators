@@ -19,6 +19,7 @@ TO_REDACT = {
     "installation_id",
     "ip",
     "mac",
+    "serialNumber",
     "serialnumber",
     "serial_number",
     "ssid",

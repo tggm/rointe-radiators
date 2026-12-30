@@ -6,7 +6,7 @@ from unittest.mock import ANY, MagicMock, patch
 
 import pytest
 from pytest_homeassistant.common import MockConfigEntry, snapshot_platform
-from rointesdk.rointe_api import ApiResponse
+from rointesdk import RointeResponseError
 from syrupy.assertion import SnapshotAssertion
 
 from homeassistant.components.climate import (
@@ -154,7 +154,7 @@ async def test_set_setting_failure(
 ) -> None:
     """A rejected change raises and keeps the old state."""
     await setup_integration(hass, mock_config_entry)
-    mock_rointe_api.set_device_setting.return_value = ApiResponse(False, None, "error")
+    mock_rointe_api.set_device_setting.side_effect = RointeResponseError("error")
 
     with pytest.raises(
         HomeAssistantError, match="Failed to change a setting of bedroom"
@@ -179,9 +179,11 @@ async def test_user_mode_moves_values_into_range(
     device_data["device-2"]["data"].update(
         {"temp": 25, "um_min_temp": 14, "um_max_temp": 19}
     )
-    mock_rointe_api.set_device_user_mode.return_value = ApiResponse(
-        True, {"user_mode": True, "temp": 19, "comfort": 19}, None
-    )
+    mock_rointe_api.set_device_user_mode.return_value = {
+        "user_mode": True,
+        "temp": 19,
+        "comfort": 19,
+    }
     await setup_integration(hass, mock_config_entry)
 
     await hass.services.async_call(
@@ -225,9 +227,7 @@ async def test_user_mode_failure(
     """A rejected user mode change raises and keeps user mode off."""
     await setup_integration(hass, mock_config_entry)
     mock_rointe_api.set_device_user_mode.side_effect = None
-    mock_rointe_api.set_device_user_mode.return_value = ApiResponse(
-        False, None, "error"
-    )
+    mock_rointe_api.set_device_user_mode.side_effect = RointeResponseError("error")
 
     with pytest.raises(
         HomeAssistantError, match="Failed to change a setting of office"

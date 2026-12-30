@@ -4,7 +4,13 @@ A minimal integration for Rointe radiators in Home Assistant. 🏡
 
 **Supported apps**
 
-This integration works with **Rointe Connect** accounts. **Rointe Lite** accounts are also supported, but this has not been tested with a real account yet. **Rointe Nexa** accounts are not supported: if your radiators were migrated to the Nexa app, logging in fails with "Invalid email or password".
+- **Rointe Connect**
+- **Rointe Lite**: detected automatically, not tested with a real account yet
+- **Rointe Nexa**: in testing, not tested with a real account yet. There are no energy sensors, and fewer settings
+
+If you move your account from Rointe Connect to Rointe Nexa, don't remove the integration: open its menu (⋮), choose **Reconfigure**, and sign in with Rointe Nexa.
+
+**Before moving to Rointe Nexa**, check with Rointe that your radiators are supported: some D-Series radiators need a new firmware or control module, and others can't be moved. Users report that the move can't be undone.
 
 **Supported Devices**
 
@@ -44,12 +50,11 @@ Please follow these steps:
 
 After a long hiatus and with the arrival of winter 🥶, as of December 2026, I'm reactiving the project and will update the code and fix some bugs that have been reported by people that have used the integration
 
-## Upcoming features
-
-- Control screen brightness (for elegible devices)
-- Control screen color.
-
 ### Support
 
 <a href="https://buymeacoffee.com/tggm" target="_blank"><img src="https://www.buymeacoffee.com/assets/img/custom_images/orange_img.png" alt="Buy Me A Coffee" style="height: 41px !important;width: 174px !important;box-shadow: 0px 3px 2px 0px rgba(190, 190, 190, 0.5) !important;-webkit-box-shadow: 0px 3px 2px 0px rgba(190, 190, 190, 0.5) !important;" ></a>
 ETH / ERC20: 0x0165C7afd359B85a6F7f1D22d6EC7FB183f3b446
+
+### Credits
+
+What is known about the Rointe Nexa protocol comes from the work of [DannyAMiles](https://github.com/tggm/rointe-radiators/issues/32), [benzo8](https://github.com/benzo8/rointe-radiators), [JYewman](https://github.com/JYewman/rointe_integration), [ermitovski](https://github.com/ermitovski/rointe_integration), [Atmaybury-25](https://github.com/Atmaybury-25/rointe-nexa-hacs) and [alemuro](https://github.com/alemuro/ha-rointe-nexa).

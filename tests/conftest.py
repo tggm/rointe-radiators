@@ -1,14 +1,14 @@
 """Common fixtures for the Rointe Heaters tests."""
 
-from collections.abc import Generator
+from collections.abc import Callable, Generator
 from datetime import datetime
 from typing import Any
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import AsyncMock, MagicMock, create_autospec, patch
 
 import pytest
 from pytest_homeassistant.common import MockConfigEntry, load_json_object_fixture
+from rointesdk.connect import ConnectClient
 from rointesdk.dto import EnergyConsumptionData
-from rointesdk.rointe_api import ApiResponse
 
 from custom_components.rointe.const import (
     CONF_INSTALLATION,
@@ -29,12 +29,27 @@ def _user_mode_response(
     enabled: bool,
     min_temp: float | None = None,
     max_temp: float | None = None,
-) -> ApiResponse:
+) -> dict[str, Any]:
     """Answer set_device_user_mode like the SDK, for values already in range."""
     fields = {"user_mode": enabled, "um_min_temp": min_temp, "um_max_temp": max_temp}
-    return ApiResponse(
-        True, {key: value for key, value in fields.items() if value is not None}, None
-    )
+    return {key: value for key, value in fields.items() if value is not None}
+
+
+def answer(method: AsyncMock, result: Any) -> None:
+    """Make a client method return a result, or raise it if it is an error."""
+    method.side_effect = result if isinstance(result, Exception) else None
+    method.return_value = result
+
+
+def answers(results: dict[str, Any]) -> Callable[[str], Any]:
+    """Return a side effect with a result, or an error to raise, per device."""
+
+    def _answer(device_id: str) -> Any:
+        if isinstance(result := results[device_id], Exception):
+            raise result
+        return result
+
+    return _answer
 
 
 @pytest.fixture
@@ -87,28 +102,20 @@ def mock_rointe_api(
     device_data: dict[str, dict], energy_data: EnergyConsumptionData
 ) -> Generator[MagicMock]:
     """Mock the Rointe API client used by the setup and the config flow."""
+    client = create_autospec(ConnectClient, instance=True)
+    client.writable_settings = ConnectClient.writable_settings
+    client.supports_energy = ConnectClient.supports_energy
+    client.time_zone = None
+    client.normalize_device.side_effect = lambda device_id, payload: payload
+    client.get_installations.return_value = {INSTALLATION_ID: INSTALLATION_NAME}
+    client.get_installation_devices.return_value = list(DEVICE_IDS)
+    client.get_device.side_effect = lambda device_id: device_data[device_id]
+    client.get_latest_energy_stats.return_value = energy_data
+    client.set_device_user_mode.side_effect = _user_mode_response
+
     with (
-        patch("custom_components.rointe.RointeAPI", autospec=True) as api_class,
-        patch("custom_components.rointe.config_flow.RointeAPI", new=api_class),
+        patch("custom_components.rointe.create_client", return_value=client) as create,
+        patch("custom_components.rointe.config_flow.create_client", new=create),
     ):
-        api = api_class.return_value
-        api.time_zone = None
-        api.initialize_authentication.return_value = ApiResponse(True, None, None)
-        api.is_logged_in.return_value = True
-        api.get_installations.return_value = ApiResponse(
-            True, {INSTALLATION_ID: INSTALLATION_NAME}, None
-        )
-        api.get_installation_devices.return_value = ApiResponse(
-            True, list(DEVICE_IDS), None
-        )
-        api.get_device.side_effect = lambda device_id: ApiResponse(
-            True, device_data[device_id], None
-        )
-        api.get_latest_energy_stats.return_value = ApiResponse(True, energy_data, None)
-        api.set_device_temp.return_value = ApiResponse(True, None, None)
-        api.set_device_mode.return_value = ApiResponse(True, None, None)
-        api.set_device_preset.return_value = ApiResponse(True, None, None)
-        api.set_device_preset_temp.return_value = ApiResponse(True, None, None)
-        api.set_device_setting.return_value = ApiResponse(True, None, None)
-        api.set_device_user_mode.side_effect = _user_mode_response
-        yield api
+        client.create = create
+        yield client

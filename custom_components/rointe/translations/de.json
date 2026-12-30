@@ -2,10 +2,27 @@
     "config": {
         "step": {
             "user": {
-                "title": "Zugangsdaten für Rointe Connect oder Rointe Lite eingeben",
-                "description": "Verwende die E-Mail-Adresse und das Passwort deiner Rointe Connect- oder Rointe Lite-App. Rointe Nexa-Konten werden nicht unterstützt.",
+                "title": "Bei Rointe anmelden",
+                "description": "Wähle die App, mit der du deine Heizkörper steuerst, und gib ihre E-Mail-Adresse und ihr Passwort ein. Die Unterstützung für Rointe Nexa ist neu und wird noch getestet.",
                 "data": {
+                    "rointe_platform": "App",
                     "rointe_username": "E-Mail",
+                    "rointe_password": "Passwort"
+                }
+            },
+            "reconfigure": {
+                "title": "Rointe-Konto ändern",
+                "description": "Verwende dies, wenn dein Konto zu Rointe Nexa umgezogen wurde oder du ein anderes Konto verwenden möchtest. Heizkörper mit derselben Seriennummer behalten ihre Entitäten und ihren Verlauf.",
+                "data": {
+                    "rointe_platform": "App",
+                    "rointe_username": "E-Mail",
+                    "rointe_password": "Passwort"
+                }
+            },
+            "reauth_confirm": {
+                "title": "Erneut bei Rointe anmelden",
+                "description": "Rointe hat das Passwort von {username} abgelehnt. Wenn dein Konto zu Rointe Nexa umgezogen wurde, schließe dies und verwende stattdessen „Neu konfigurieren“.",
+                "data": {
                     "rointe_password": "Passwort"
                 }
             },
@@ -17,13 +34,25 @@
             }
         },
         "error": {
-            "account_not_found": "Kein Rointe Connect- oder Rointe Lite-Konto verwendet diese E-Mail-Adresse. Wenn dein Konto zu Rointe Nexa migriert wurde, wird es von dieser Integration nicht unterstützt.",
-            "invalid_auth": "Ungültige E-Mail-Adresse oder ungültiges Passwort. Nur Rointe Connect- und Rointe Lite-Konten werden unterstützt: Rointe Nexa-Konten funktionieren mit dieser Integration nicht.",
-            "unable_get_installations": "Beim Abrufen der Installationen ist ein Fehler aufgetreten"
+            "account_not_found": "Kein Konto der gewählten App verwendet diese E-Mail-Adresse. Wenn dein Konto zu Rointe Nexa umgezogen wurde, wähle Rointe Nexa.",
+            "invalid_auth": "Ungültige E-Mail-Adresse oder ungültiges Passwort. Prüfe auch, ob du die richtige App gewählt hast.",
+            "unable_get_installations": "Beim Abrufen der Installationen ist ein Fehler aufgetreten",
+            "cannot_connect": "Verbindung zu Rointe fehlgeschlagen. Versuche es später erneut.",
+            "installation_not_found": "Dieses Konto enthält die Installation nicht mehr. Wähle über „Neu konfigurieren“ eine andere aus."
         },
         "abort": {
             "already_configured": "Gerät ist bereits konfiguriert",
-            "no_installations": "Für dieses Konto wurden keine Rointe-Installationen gefunden."
+            "no_installations": "Für dieses Konto wurden keine Rointe-Installationen gefunden.",
+            "reconfigure_successful": "Das Konto wurde geändert.",
+            "reauth_successful": "Du bist wieder angemeldet."
+        }
+    },
+    "selector": {
+        "platform": {
+            "options": {
+                "connect": "Rointe Connect oder Rointe Lite",
+                "nexa": "Rointe Nexa"
+            }
         }
     },
     "entity": {

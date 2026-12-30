@@ -12,7 +12,7 @@ from pytest_homeassistant.common import (
     async_fire_time_changed,
     snapshot_platform,
 )
-from rointesdk.rointe_api import ApiResponse
+from rointesdk import RointeResponseError
 from syrupy.assertion import SnapshotAssertion
 
 from custom_components.rointe.coordinator import ROINTE_API_REFRESH_INTERVAL
@@ -55,7 +55,7 @@ def climate_only() -> Generator[None]:
 
 def _keep_polled_state(mock_rointe_api: MagicMock) -> None:
     """Make later polls report no devices, so the state set by a command stays."""
-    mock_rointe_api.get_installation_devices.return_value = ApiResponse(True, [], None)
+    mock_rointe_api.get_installation_devices.return_value = []
 
 
 @pytest.mark.usefixtures("mock_rointe_api")
@@ -580,9 +580,7 @@ async def test_command_failure(
     """Test a failed command raises and leaves the radiator available."""
     await setup_integration(hass, mock_config_entry)
     previous = hass.states.get(OFFICE)
-    getattr(mock_rointe_api, api_method).return_value = ApiResponse(
-        False, None, "error"
-    )
+    getattr(mock_rointe_api, api_method).side_effect = RointeResponseError("error")
 
     with pytest.raises(HomeAssistantError, match=message):
         await hass.services.async_call(
@@ -593,10 +591,10 @@ async def test_command_failure(
         )
 
     # Refresh without device data, so the poll itself doesn't restore the radiator.
-    mock_rointe_api.get_installation_devices.return_value = ApiResponse(True, [], None)
+    mock_rointe_api.get_installation_devices.return_value = []
     freezer.tick(ROINTE_API_REFRESH_INTERVAL)
     async_fire_time_changed(hass)
-    await hass.async_block_till_done()
+    await hass.async_block_till_done(wait_background_tasks=True)
 
     state = hass.states.get(OFFICE)
     assert state.state == previous.state

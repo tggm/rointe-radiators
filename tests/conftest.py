@@ -70,6 +70,7 @@ def nexa_payload(name: str, **overrides: Any) -> dict[str, Any]:
         "product_version": "v3",
         "block_local": False,
         "windows_open_mode": True,
+        "status_warming": 1,
         "wifissid": "My home network",
         "userId": "secret-user-id",
         "schedule": {str(day): "C" * 24 for day in range(7)},

@@ -6,8 +6,10 @@ import pytest
 from pytest_homeassistant.common import MockConfigEntry
 from rointesdk import (
     RointeAccountNotFoundError,
+    RointeAccountNotMigratedError,
     RointeAuthError,
     RointeConnectionError,
+    RointeLoginError,
     RointeResponseError,
 )
 
@@ -88,6 +90,13 @@ async def test_full_flow(
         ("login", RointeAuthError("rejected"), "invalid_auth"),
         ("login", RointeAccountNotFoundError("no account"), "account_not_found"),
         ("login", RointeConnectionError("offline"), "cannot_connect"),
+        ("login", RointeResponseError("returned 418", 418), "cannot_connect"),
+        ("login", RointeLoginError("returned 411", 411), "login_refused"),
+        (
+            "login",
+            RointeAccountNotMigratedError("returned 410", 410),
+            "account_not_migrated",
+        ),
         (
             "get_installations",
             RointeResponseError("server error"),
@@ -245,6 +254,7 @@ async def test_move_account_to_nexa(
     assert entity.device_id == old_entity.device_id
     assert hass.states.get("climate.bedroom").state == HVACMode.HEAT
     assert hass.states.get("climate.bedroom").attributes["temperature"] == 20.5
+    assert hass.states.get("sensor.bedroom_heating_element").state == "full_power"
     # Only what Nexa supports is provided.
     assert (
         hass.states.get("switch.bedroom_open_window_detection").state

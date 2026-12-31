@@ -3,13 +3,14 @@
 ## V3.0.0b1 (not released)
 
 - **Support for Rointe Nexa accounts, in testing.** Choose the app you use, Rointe Connect (or Lite) or Rointe Nexa, when you add the integration. It has not been tested with a real Nexa account yet, so please report your results in #32. On Nexa, for now:
-  - No energy sensors and no Heating element sensor, because the meaning of their values is not confirmed
+  - No energy sensors, because the meaning of their values is not confirmed
   - The only settings are the comfort and eco temperatures and open window detection
   - Turning off a radiator in auto mode switches it to manual mode, so that the schedule doesn't turn it on again. Turning it on goes back to the schedule, unless Home Assistant was restarted
   - Storage heaters are not supported
 - Existing Rointe Connect and Lite accounts keep working as before, with nothing to change
 - New **Reconfigure** option in the integration's menu, to use another account, for example after moving yours to Rointe Nexa. Radiators that report the same serial number keep their entities and history, and you see which ones before anything changes
 - New Probe offset setting, to correct the temperature the radiator measures. It is not in the Rointe app, and it is disabled by default: change it with care, because it changes the real temperature of the room
+- If you choose Rointe Nexa with an account that is still on Rointe Connect, the error says so. The integration never asks Rointe to move your account
 - Radiators that are no longer in your account can be deleted from their device page
 - Diagnostics hide more private data, such as the Wi-Fi network and serial numbers, and include devices that are not supported
 - A radiator that can't be read is logged once, not every 15 seconds

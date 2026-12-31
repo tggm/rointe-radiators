@@ -8,10 +8,13 @@ from typing import TYPE_CHECKING, Any
 import probatio
 from rointesdk import (
     RointeAccountNotFoundError,
+    RointeAccountNotMigratedError,
     RointeAuthError,
     RointeClient,
     RointeError,
+    RointeLoginError,
     RointePlatform,
+    RointeResponseError,
     create_client,
 )
 
@@ -115,6 +118,14 @@ class RointeConfigFlow(ConfigFlow, domain=DOMAIN):
             return "account_not_found"
         except RointeAuthError:
             return "invalid_auth"
+        except RointeAccountNotMigratedError:
+            return "account_not_migrated"
+        except RointeResponseError as err:
+            # Not debug: Rointe may have changed its answer to a wrong password.
+            LOGGER.warning("Rointe refused the login: %s", err)
+            if isinstance(err, RointeLoginError):
+                return "login_refused"
+            return "cannot_connect"
         except RointeError as err:
             LOGGER.debug("Error logging in to Rointe: %s", err)
             return "cannot_connect"

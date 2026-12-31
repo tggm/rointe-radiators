@@ -56,6 +56,8 @@
         "error": {
             "account_not_found": "Ninguna cuenta de la app elegida usa este correo electrónico. Si tu cuenta se migró a Rointe Nexa, elige Rointe Nexa.",
             "invalid_auth": "Correo electrónico o contraseña no válidos. Comprueba también que has elegido la app correcta.",
+            "account_not_migrated": "Parece que esta cuenta sigue en Rointe Connect. Elige Rointe Connect.",
+            "login_refused": "Rointe ha rechazado el inicio de sesión. El motivo está en el registro de Home Assistant.",
             "unable_get_installations": "Se ha producido un error al obtener las instalaciones",
             "cannot_connect": "No se ha podido conectar con Rointe. Inténtalo más tarde.",
             "installation_not_found": "Esta cuenta ya no tiene la instalación. Usa Reconfigurar para elegir otra.",
